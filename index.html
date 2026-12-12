@@ -161,9 +161,9 @@
 
     /* Main Container */
     .container {
-      max-width: 1280px;
+      max-width: 1380px;
       margin: 0 auto;
-      padding: 22px 20px 64px;
+      padding: 18px 18px 56px;
     }
 
     /* Section Header */
@@ -362,23 +362,65 @@
 
     /* Enhanced Pull-Downs in PM Table */
     .pm-select-location {
-      min-width: 165px;
+      min-width: 122px;
+      max-width: 145px;
       font-weight: 600;
+      font-size: 12.5px;
+      padding: 6px 24px 6px 8px;
       background-color: #f8fafc;
       border-color: #64748b;
     }
 
     .pm-select-post {
-      min-width: 195px;
+      min-width: 140px;
+      max-width: 175px;
       font-weight: 600;
+      font-size: 12.5px;
+      padding: 6px 24px 6px 8px;
       background-color: #ffffff;
       border-color: #64748b;
     }
 
     .pm-select-status {
-      min-width: 140px;
+      min-width: 108px;
+      max-width: 122px;
       font-weight: 700;
+      font-size: 12.5px;
+      padding: 6px 22px 6px 8px;
       border-width: 1.5px;
+    }
+
+    /* Compact Laptop Table Controls inside PM Assignment */
+    #pm-assignment-table th {
+      padding: 9px 7px;
+      font-size: 10.5px;
+    }
+
+    #pm-assignment-table td {
+      padding: 8px 7px;
+      font-size: 12.5px;
+    }
+
+    #pm-assignment-table input[type="date"],
+    #pm-assignment-table input[type="text"],
+    #pm-assignment-table input[type="number"],
+    #pm-assignment-table select {
+      min-height: 32px;
+      font-size: 12.5px;
+    }
+
+    .daily-cap-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 0;
+      border-bottom: 1px dashed #e2e8f0;
+      font-size: 12px;
+    }
+
+    .daily-cap-row:last-child {
+      border-bottom: none;
     }
 
     .pm-select-status.status-Confirmed {
@@ -667,20 +709,21 @@
       <div class="section-header">
         <div>
           <h1 class="section-title">PM Assignment &amp; Roster</h1>
-          <p class="section-subtitle">Assign internal locations &amp; posts, manage shift schedules, and confirm final rosters.</p>
+          <p class="section-subtitle">View by single Post, adjust daily post caps &amp; event dates, and manage private backup staff.</p>
         </div>
         <div class="flex-gap">
-          <button class="btn btn-indigo btn-sm" onclick="openAddShiftModal()">+ Add Shift Row</button>
+          <button class="btn btn-sm" style="border-color:#0284c7;color:#0369a1;background:#f0f9ff;" onclick="openAddShiftModal(true)">+ Add Backup Staff (Private)</button>
+          <button class="btn btn-indigo btn-sm" onclick="openAddShiftModal(false)">+ Add Shift Row</button>
           <button class="btn btn-danger-soft btn-sm" onclick="lockPortal('pm')">Lock PM 🔒</button>
         </div>
       </div>
 
       <!-- Filter Bar -->
-      <div class="card" style="padding:14px 16px;">
+      <div class="card" style="padding:12px 14px;margin-bottom:12px;">
         <div class="grid-4">
           <div>
             <label class="field-label">Event Filter</label>
-            <select id="pm-filter-event" onchange="renderPmWorkspace()"></select>
+            <select id="pm-filter-event" onchange="onPmEventFilterChange()"></select>
           </div>
           <div>
             <label class="field-label">Talent Schedule Filter</label>
@@ -692,7 +735,7 @@
               <option value="ALL">All Statuses</option>
               <option value="Pending">Pending</option>
               <option value="Confirmed">Confirmed</option>
-              <option value="Standby">Standby</option>
+              <option value="Standby">Standby (Backup Pool)</option>
               <option value="Draft">Draft</option>
             </select>
           </div>
@@ -707,32 +750,39 @@
         </div>
       </div>
 
-      <div class="subtabs">
-        <button class="subtab active" id="pm-tab-btn-assign" onclick="switchPmSubtab('assign')">1. PM Assignment &amp; Quotas</button>
-        <button class="subtab" id="pm-tab-btn-roster" onclick="switchPmSubtab('roster')">2. Confirmed Final Roster</button>
+      <!-- Single-Screen Post Selector Pills (View one Post at a time in PM Mode) -->
+      <div class="flex-between" style="margin-bottom:12px;background:#fff;border:1px solid var(--border);border-radius:11px;padding:8px 12px;">
+        <div class="flex-gap" style="flex:1;">
+          <span style="font-size:12px;font-weight:800;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.03em;">Post View:</span>
+          <div id="pm-post-pills" class="flex-gap"></div>
+        </div>
+        <div class="subtabs" style="margin-bottom:0;">
+          <button class="subtab active" id="pm-tab-btn-assign" onclick="switchPmSubtab('assign')" style="padding:6px 12px;font-size:12.5px;">1. Post &amp; Daily Caps</button>
+          <button class="subtab" id="pm-tab-btn-roster" onclick="switchPmSubtab('roster')" style="padding:6px 12px;font-size:12.5px;">2. Final Roster</button>
+        </div>
       </div>
 
       <!-- PM Subtab 1: Quotas & Assignment Table -->
       <div id="pm-subtab-assign">
         <div class="grid-quotas" id="pm-quota-cards"></div>
 
-        <div class="card" style="padding:16px;">
-          <div class="flex-between" style="margin-bottom:12px;">
-            <strong style="font-size:15px;">Applicant &amp; Shift Assignment Table</strong>
-            <span class="muted">Location, Post &amp; Status pull-downs sync live with Final Roster</span>
+        <div class="card" style="padding:12px;">
+          <div class="flex-between" style="margin-bottom:10px;">
+            <strong style="font-size:14.5px;" id="pm-table-heading">Applicant &amp; Shift Assignment Table</strong>
+            <span class="muted">Internal Backup / Standby staff are never shown on the public Job Board</span>
           </div>
           <div class="table-wrap">
-            <table>
+            <table id="pm-assignment-table">
               <thead>
                 <tr>
                   <th>Event</th>
-                  <th>Talent (StaffID &amp; Name)</th>
-                  <th>Date &amp; Shift Hours</th>
-                  <th>Location (Internal Zone)</th>
+                  <th>Talent</th>
+                  <th>Date &amp; Hours</th>
+                  <th>Zone (Internal)</th>
                   <th>Assigned Post</th>
-                  <th>Public / Agreed Pay</th>
+                  <th>Pay (Pub / Agreed)</th>
                   <th>Status</th>
-                  <th>Shift Rating</th>
+                  <th>Rating</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -873,13 +923,21 @@
                 <input type="text" id="ev-form-pay" required placeholder="e.g. HK$95/hr or From HK$115/hr (DOE)" />
               </div>
               <div>
-                <label class="field-label">General Briefing &amp; Dress Code (Shown on Job Board)</label>
-                <input type="text" id="ev-form-briefing" placeholder="e.g. Smart black blazer, black trousers, punctual arrival 15m early" />
+                <label class="field-label">Visibility on Public Job Board *</label>
+                <select id="ev-form-visibility">
+                  <option value="public">Public — Post on Talent Job Board</option>
+                  <option value="internal">Internal Only — Private Backup / Standby Pool (Hidden from Job Board)</option>
+                </select>
               </div>
             </div>
 
+            <div style="margin-top:12px;">
+              <label class="field-label">General Briefing &amp; Dress Code (Shown on Job Board if Public)</label>
+              <input type="text" id="ev-form-briefing" placeholder="e.g. Smart black blazer, black trousers, punctual arrival 15m early" />
+            </div>
+
             <div style="margin-top:16px;">
-              <button type="submit" class="btn btn-primary">Publish to Job Board</button>
+              <button type="submit" class="btn btn-primary">Save &amp; Publish Opening</button>
             </div>
           </form>
         </div>
@@ -1105,15 +1163,15 @@
       <form onsubmit="submitTalentInterest(event)">
         <input type="hidden" id="reg-job-id" />
         <div style="margin-bottom:12px;">
-          <label class="field-label">Have you worked with ExPro before and completed staff registration?</label>
+          <label class="field-label">Have you worked with Expro before and completed staff registration? *</label>
           <select id="reg-is-registered" onchange="toggleRegistrationGate()">
-            <option value="yes">Yes — I am a registered ExPro talent</option>
+            <option value="yes">Yes — I am already registered</option>
             <option value="no">No — I am a new applicant</option>
           </select>
         </div>
 
         <div id="reg-existing-pane">
-          <div class="grid-2">
+          <div class="grid-2" style="margin-bottom:12px;">
             <div>
               <label class="field-label">Country Code *</label>
               <select id="reg-cc">
@@ -1130,25 +1188,78 @@
             </div>
           </div>
 
-          <div id="reg-days-wrap" style="margin-top:12px;"></div>
+          <div id="reg-days-wrap" style="margin-bottom:12px;"></div>
 
-          <div style="margin-top:12px;">
+          <div style="margin-bottom:12px;">
             <label class="field-label">Availability / Transport Note (Optional)</label>
-            <input type="text" id="reg-note" placeholder="e.g. Available all days, prefer morning shift" />
+            <input type="text" id="reg-note" placeholder="e.g. Can arrive 15 mins early" />
           </div>
 
-          <div id="reg-status-msg" style="margin-top:12px;font-size:13px;"></div>
+          <div id="reg-status-msg" style="margin-bottom:12px;font-size:13px;"></div>
 
-          <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
+          <div class="flex-gap" style="justify-content:flex-end;">
             <button type="button" class="btn" onclick="closeModal('modal-register')">Cancel</button>
             <button type="submit" class="btn btn-primary">Submit Interest</button>
           </div>
         </div>
 
-        <div id="reg-new-pane" class="hidden" style="background:var(--primary-soft);border:1px solid #bae6fd;padding:14px;border-radius:10px;">
-          <strong style="color:var(--brand-navy);">New Applicant Registration Required</strong>
-          <p class="muted" style="margin:6px 0 12px;">Please complete a 15-minute HR interview (HK/China UTC+8) first so we can verify your profile and issue your StaffID.</p>
-          <button type="button" class="btn btn-primary" onclick="closeModal('modal-register');openInterviewModal();">Book 15-min Interview →</button>
+        <div id="reg-new-pane" class="hidden" style="background:var(--primary-soft);border:1px solid #bfdbfe;border-radius:10px;padding:14px;">
+          <strong style="color:var(--brand-navy);display:block;margin-bottom:6px;">New Applicant Onboarding Required</strong>
+          <p class="muted" style="margin:0 0 12px;color:var(--text-secondary);">
+            Before registering interest for shifts, please complete a quick 15-minute HR interview (HKT / UTC+8).
+          </p>
+          <button type="button" class="btn btn-primary btn-block" onclick="closeModal('modal-register'); openInterviewModal();">
+            Book 15-Min Interview →
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PM ADD SHIFT / BACKUP STAFF ROW MODAL -->
+  <div id="modal-add-shift" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="add-shift-modal-title">Add Extra / Split Shift Row</h3>
+        <button type="button" class="btn btn-xs" onclick="closeModal('modal-add-shift')">✕</button>
+      </div>
+      <p class="muted" id="add-shift-modal-desc" style="margin-top:0;margin-bottom:12px;"></p>
+      <form onsubmit="submitAddShiftRow(event)">
+        <input type="hidden" id="add-shift-default-status" value="Draft" />
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Event *</label>
+            <select id="add-shift-event" onchange="populateAddShiftPosts()"></select>
+          </div>
+          <div>
+            <label class="field-label">Active Talent *</label>
+            <select id="add-shift-talent"></select>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label class="field-label">Shift Date *</label>
+            <input type="date" id="add-shift-date" required value="2026-12-16" />
+          </div>
+          <div>
+            <label class="field-label">Shift Hours (24H) *</label>
+            <input type="text" id="add-shift-hours" required value="09:00-18:00" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label class="field-label">Location (Internal Zone) *</label>
+            <select id="add-shift-zone" onchange="handleCustomLocationSelect(this, 'add-shift-zone-custom')"></select>
+            <input type="text" id="add-shift-zone-custom" class="hidden" style="margin-top:6px;" placeholder="Custom location..." />
+          </div>
+          <div>
+            <label class="field-label">Assigned Post (Event Roles) *</label>
+            <select id="add-shift-post" onchange="syncAddShiftDefaults()"></select>
+          </div>
+        </div>
+        <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
+          <button type="button" class="btn" onclick="closeModal('modal-add-shift')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="add-shift-submit-btn">Add Shift Row</button>
         </div>
       </form>
     </div>
@@ -1286,6 +1397,7 @@
     const portalUnlocked = { pm: false, admin: false };
     let pendingTargetPortal = null;
     let currentJobEventFilter = 'ALL';
+    let currentPmPostFilter = 'ALL';
     let highlightedAssignmentId = null;
     let pendingConflictDeleteId = null;
 
@@ -1336,6 +1448,8 @@
         defaultZone: 'North Lobby',
         payDisplay: 'From HK$115/hr (DOE)',
         quota: 2,
+        dailyCaps: { '2026-12-15': 2, '2026-12-16': 2, '2026-12-17': 2 },
+        internalOnly: false,
         briefing: 'Lead registration & floor team. Formal black suit required.'
       },
       {
@@ -1346,7 +1460,21 @@
         defaultZone: 'Hall 1',
         payDisplay: 'HK$90/hr',
         quota: 10,
+        dailyCaps: { '2026-12-15': 10, '2026-12-16': 10, '2026-12-17': 8 },
+        internalOnly: false,
         briefing: 'Badge scanning & VIP welcome desk. Smart business attire.'
+      },
+      {
+        jobId: 'JOB-105',
+        eventId: 'EVT-2026-001',
+        post: 'Event Backup / Standby Pool',
+        shift: '08:30-17:30',
+        defaultZone: 'Backstage / Crew Room',
+        payDisplay: 'Internal Standby Rate',
+        quota: 2,
+        dailyCaps: { '2026-12-15': 2, '2026-12-16': 2, '2026-12-17': 2 },
+        internalOnly: true,
+        briefing: 'Private standby pool for event-day replacements (never posted publicly).'
       },
       {
         jobId: 'JOB-103',
@@ -1356,6 +1484,8 @@
         defaultZone: 'VIP Pier Lounge',
         payDisplay: 'HK$95/hr',
         quota: 4,
+        dailyCaps: { '2026-12-19': 4 },
+        internalOnly: false,
         briefing: 'Guest seating escort & champagne reception. Evening dress code provided.'
       },
       {
@@ -1366,6 +1496,8 @@
         defaultZone: 'Hall 5 Control Room',
         payDisplay: 'HK$100/hr',
         quota: 6,
+        dailyCaps: { '2026-12-22': 6, '2026-12-23': 6, '2026-12-24': 6 },
+        internalOnly: false,
         briefing: 'Assist exhibitors with demo screens and badge readers.'
       }
     ];
@@ -1555,16 +1687,22 @@
         }
 
         if (Array.isArray(d.jobPosts) && d.jobPosts.length > 0) {
-          jobPosts = d.jobPosts.filter(r => r[0]).map(r => ({
-            jobId: String(r[0] || ''),
-            eventId: String(r[1] || ''),
-            post: String(r[2] || ''),
-            shift: String(r[3] || ''),
-            defaultZone: String(r[4] || ''),
-            payDisplay: String(r[5] || ''),
-            quota: Number(r[6]) || 4,
-            briefing: String(r[7] || '')
-          }));
+          jobPosts = d.jobPosts.filter(r => r[0]).map(r => {
+            let parsedCaps = null;
+            try { if (r[8]) parsedCaps = JSON.parse(r[8]); } catch (_) {}
+            return {
+              jobId: String(r[0] || ''),
+              eventId: String(r[1] || ''),
+              post: String(r[2] || ''),
+              shift: String(r[3] || ''),
+              defaultZone: String(r[4] || ''),
+              payDisplay: String(r[5] || ''),
+              quota: Number(r[6]) || 4,
+              briefing: String(r[7] || ''),
+              dailyCaps: parsedCaps,
+              internalOnly: String(r[9] || '') === 'true'
+            };
+          });
         }
 
         if (Array.isArray(d.assignments)) {
@@ -1620,7 +1758,10 @@
       } else if (tableKey === 'events') {
         rows = events.map(e => [e.eventId, e.eventName, e.venue, e.startDate, e.endDate || '', e.periodNote || '']);
       } else if (tableKey === 'jobPosts') {
-        rows = jobPosts.map(j => [j.jobId, j.eventId, j.post, j.shift, j.defaultZone, j.payDisplay, j.quota, j.briefing || '']);
+        rows = jobPosts.map(j => [
+          j.jobId, j.eventId, j.post, j.shift, j.defaultZone, j.payDisplay, j.quota, j.briefing || '',
+          JSON.stringify(j.dailyCaps || {}), j.internalOnly ? 'true' : 'false'
+        ]);
       } else if (tableKey === 'assignments') {
         rows = assignments.map(a => [
           a.id, a.eventId, a.jobId || '', a.staffId, a.date, a.shift, a.zone, a.post, a.agreedPay, a.status, a.shiftRating === '' ? '' : a.shiftRating
@@ -1846,7 +1987,10 @@
           </button>
         `).join('');
 
-      const visiblePosts = jobPosts.filter(jp => currentJobEventFilter === 'ALL' || jp.eventId === currentJobEventFilter);
+      // Exclude internalOnly posts (e.g., private Backup / Standby Pool) from public Job Board
+      const visiblePosts = jobPosts.filter(jp =>
+        !jp.internalOnly && (currentJobEventFilter === 'ALL' || jp.eventId === currentJobEventFilter)
+      );
       const gridEl = document.getElementById('job-cards-grid');
 
       gridEl.innerHTML = visiblePosts.map(jp => {
@@ -2039,7 +2183,51 @@
       renderPmWorkspace();
     }
 
+    function onPmEventFilterChange() {
+      currentPmPostFilter = 'ALL';
+      renderPmWorkspace();
+    }
+
+    function selectPmPostFilter(postName) {
+      currentPmPostFilter = postName;
+      renderPmWorkspace();
+    }
+
+    function ensureJobDailyCaps(jp) {
+      if (!jp.dailyCaps || Object.keys(jp.dailyCaps).length === 0) {
+        const ev = getEventById(jp.eventId);
+        const dates = ev.endDate && ev.endDate !== ev.startDate
+          ? enumerateDates(ev.startDate, ev.endDate)
+          : [ev.startDate || '2026-12-15'];
+        jp.dailyCaps = {};
+        dates.forEach(d => { jp.dailyCaps[d] = jp.quota || 2; });
+      }
+      return jp.dailyCaps;
+    }
+
+    function renderPmPostPills() {
+      const evFilter = document.getElementById('pm-filter-event').value || 'ALL';
+      const relevantJobs = jobPosts.filter(j => evFilter === 'ALL' || j.eventId === evFilter);
+      const uniquePosts = [...new Set(relevantJobs.map(j => j.post))];
+      if (currentPmPostFilter !== 'ALL' && !uniquePosts.includes(currentPmPostFilter)) {
+        currentPmPostFilter = 'ALL';
+      }
+
+      const pillsContainer = document.getElementById('pm-post-pills');
+      pillsContainer.innerHTML =
+        `<button type="button" class="pill ${currentPmPostFilter === 'ALL' ? 'active' : ''}" style="padding:5px 12px;font-size:12px;" onclick="selectPmPostFilter('ALL')">All Posts (${uniquePosts.length})</button>` +
+        uniquePosts.map(postName => {
+          const isInternal = relevantJobs.some(j => j.post === postName && j.internalOnly);
+          return `
+            <button type="button" class="pill ${currentPmPostFilter === postName ? 'active' : ''}" style="padding:5px 12px;font-size:12px;" onclick="selectPmPostFilter('${escapeHtml(postName)}')">
+              ${escapeHtml(postName)} ${isInternal ? '🔒' : ''}
+            </button>
+          `;
+        }).join('');
+    }
+
     function renderPmWorkspace() {
+      renderPmPostPills();
       renderPmQuotaCards();
       renderPmAssignmentTable();
       renderFinalRoster();
@@ -2047,33 +2235,85 @@
 
     function renderPmQuotaCards() {
       const evFilter = document.getElementById('pm-filter-event').value || 'ALL';
-      const relevantJobs = jobPosts.filter(j => evFilter === 'ALL' || j.eventId === evFilter);
+      const relevantJobs = jobPosts.filter(j =>
+        (evFilter === 'ALL' || j.eventId === evFilter) &&
+        (currentPmPostFilter === 'ALL' || j.post === currentPmPostFilter)
+      );
       const container = document.getElementById('pm-quota-cards');
+      // When viewing a single Post, expand the quota card cleanly so daily caps are easy to manage on one screen
+      container.style.gridTemplateColumns = currentPmPostFilter !== 'ALL' && relevantJobs.length === 1
+        ? '1fr'
+        : 'repeat(auto-fill, minmax(290px, 1fr))';
 
       container.innerHTML = relevantJobs.map(jp => {
         const ev = getEventById(jp.eventId);
-        const confirmedCount = assignments.filter(a =>
+        const dailyCaps = ensureJobDailyCaps(jp);
+        const sortedDates = Object.keys(dailyCaps).sort();
+
+        const totalConfirmed = assignments.filter(a =>
           a.eventId === jp.eventId &&
           a.post === jp.post &&
           a.status === 'Confirmed' &&
           (getTalentById(a.staffId)?.status === 'Active')
         ).length;
-        const remaining = jp.quota - confirmedCount;
-        let badgeHtml = `<span class="badge badge-success">Open (${remaining} left)</span>`;
-        if (remaining === 0) badgeHtml = `<span class="badge badge-primary">FULL (${confirmedCount}/${jp.quota})</span>`;
-        if (remaining < 0) badgeHtml = `<span class="badge badge-danger">OVER CAP (${confirmedCount}/${jp.quota})</span>`;
+
+        const standbyCount = assignments.filter(a =>
+          a.eventId === jp.eventId &&
+          a.post === jp.post &&
+          a.status === 'Standby' &&
+          (getTalentById(a.staffId)?.status === 'Active')
+        ).length;
+
+        const dailyRowsHtml = sortedDates.map(d => {
+          const cap = Number(dailyCaps[d]) || 0;
+          const dayConfirmed = assignments.filter(a =>
+            a.eventId === jp.eventId &&
+            a.post === jp.post &&
+            a.date === d &&
+            a.status === 'Confirmed' &&
+            (getTalentById(a.staffId)?.status === 'Active')
+          ).length;
+          const color = dayConfirmed > cap ? 'var(--danger)' : (dayConfirmed === cap ? 'var(--brand-navy)' : 'var(--success)');
+          const shortDate = d.slice(5); // MM-DD
+          return `
+            <div class="daily-cap-row">
+              <span class="mono" style="font-weight:700;">${escapeHtml(shortDate)} <span class="muted">(${escapeHtml(d)})</span></span>
+              <div class="flex-gap">
+                <strong style="color:${color};">${dayConfirmed}/${cap} posts</strong>
+                <input type="number" min="0" value="${cap}" onchange="updateDailyPostCap('${jp.jobId}', '${d}', this.value)"
+                       style="width:58px;min-height:26px;padding:2px 6px;text-align:center;font-size:12px;" />
+                <button type="button" class="btn btn-danger-soft btn-xs" title="Remove date from Daily Post Cap"
+                        onclick="removeDailyCapDate('${jp.jobId}', '${d}')" ${sortedDates.length <= 1 ? 'disabled' : ''}>×</button>
+              </div>
+            </div>
+          `;
+        }).join('');
 
         return `
-          <div class="card" style="padding:14px;margin-bottom:0;">
-            <div class="flex-between" style="margin-bottom:6px;">
+          <div class="card" style="padding:14px;margin-bottom:0;${jp.internalOnly ? 'border-left:4px solid #0284c7;background:#f8fcff;' : ''}">
+            <div class="flex-between" style="margin-bottom:4px;">
               <span class="muted" style="font-weight:700;">${escapeHtml(ev.eventName)}</span>
-              ${badgeHtml}
+              ${jp.internalOnly
+                ? `<span class="badge badge-indigo">Private Backup Pool (${standbyCount} Standby)</span>`
+                : `<span class="badge badge-success">${totalConfirmed} man-days confirmed</span>`}
             </div>
-            <div style="font-weight:800;font-size:14.5px;margin-bottom:6px;">${escapeHtml(jp.post)}</div>
-            <div class="flex-between">
-              <span class="muted">Confirmed: <strong>${confirmedCount}</strong> / Target:</span>
-              <input type="number" min="1" value="${jp.quota}" onchange="updateJobPostQuota('${jp.jobId}', this.value)"
-                     style="width:72px;min-height:30px;padding:4px 8px;text-align:center;" />
+            <div class="flex-between" style="margin-bottom:8px;">
+              <div style="font-weight:800;font-size:14.5px;">${escapeHtml(jp.post)}</div>
+              <div class="flex-gap">
+                <span class="muted">Default Cap:</span>
+                <input type="number" min="1" value="${jp.quota}" onchange="updateJobPostQuota('${jp.jobId}', this.value)"
+                       style="width:60px;min-height:28px;padding:2px 6px;text-align:center;font-size:12px;" />
+              </div>
+            </div>
+            <div style="border-top:1px dashed #cbd5e1;padding-top:8px;">
+              <div class="flex-between" style="margin-bottom:6px;">
+                <span style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Daily Post Cap (Adjust / Add / Remove Date):</span>
+                <div class="flex-gap">
+                  <input type="date" id="new-cap-date-${jp.jobId}" style="width:128px;min-height:26px;padding:2px 6px;font-size:11.5px;" />
+                  <button type="button" class="btn btn-primary btn-xs" onclick="addDailyCapDate('${jp.jobId}')">+ Date</button>
+                </div>
+              </div>
+              ${dailyRowsHtml}
             </div>
           </div>
         `;
@@ -2089,14 +2329,80 @@
       }
     }
 
+    function updateDailyPostCap(jobId, dateStr, newCap) {
+      const jp = jobPosts.find(j => j.jobId === jobId);
+      if (!jp) return;
+      const caps = ensureJobDailyCaps(jp);
+      caps[dateStr] = Math.max(0, parseInt(newCap, 10) || 0);
+      renderPmQuotaCards();
+      saveTableToSheet('jobPosts');
+      showToast(`Updated ${jp.post} cap on ${dateStr} to ${caps[dateStr]}.`);
+    }
+
+    function addDailyCapDate(jobId) {
+      const jp = jobPosts.find(j => j.jobId === jobId);
+      if (!jp) return;
+      const caps = ensureJobDailyCaps(jp);
+      const inputEl = document.getElementById(`new-cap-date-${jobId}`);
+      let targetDate = inputEl ? inputEl.value : '';
+      if (!targetDate) {
+        const existing = Object.keys(caps).sort();
+        const last = existing[existing.length - 1] || '2026-12-15';
+        const dObj = new Date(last + 'T00:00:00');
+        dObj.setDate(dObj.getDate() + 1);
+        targetDate = dObj.toISOString().slice(0, 10);
+      }
+      caps[targetDate] = jp.quota || 2;
+      // Sync event date range if extended
+      const ev = getEventById(jp.eventId);
+      const allDates = Object.keys(caps).sort();
+      if (ev && allDates.length > 0) {
+        ev.startDate = allDates[0];
+        ev.endDate = allDates.length > 1 ? allDates[allDates.length - 1] : '';
+        saveTableToSheet('events');
+      }
+      renderPmQuotaCards();
+      saveTableToSheet('jobPosts');
+      showToast(`Added date ${targetDate} (Cap: ${caps[targetDate]}) to ${jp.post}.`);
+    }
+
+    function removeDailyCapDate(jobId, dateStr) {
+      const jp = jobPosts.find(j => j.jobId === jobId);
+      if (!jp) return;
+      const caps = ensureJobDailyCaps(jp);
+      if (Object.keys(caps).length <= 1) {
+        showToast('At least one event date must remain.');
+        return;
+      }
+      delete caps[dateStr];
+      const ev = getEventById(jp.eventId);
+      const allDates = Object.keys(caps).sort();
+      if (ev && allDates.length > 0) {
+        ev.startDate = allDates[0];
+        ev.endDate = allDates.length > 1 ? allDates[allDates.length - 1] : '';
+        saveTableToSheet('events');
+      }
+      renderPmQuotaCards();
+      saveTableToSheet('jobPosts');
+      showToast(`Removed date ${dateStr} from ${jp.post}.`);
+    }
+
     function renderPmAssignmentTable() {
       const evFilter = document.getElementById('pm-filter-event').value || 'ALL';
       const talFilter = document.getElementById('pm-filter-talent').value || 'ALL';
       const stFilter = document.getElementById('pm-filter-status').value || 'ALL';
       const sortBy = document.getElementById('pm-sort-by').value || 'talent';
 
+      const headingEl = document.getElementById('pm-table-heading');
+      if (headingEl) {
+        headingEl.textContent = currentPmPostFilter === 'ALL'
+          ? 'Applicant & Shift Assignment Table (All Posts)'
+          : `Single-Post View: ${currentPmPostFilter}`;
+      }
+
       let rows = assignments.filter(a => {
         if (evFilter !== 'ALL' && a.eventId !== evFilter) return false;
+        if (currentPmPostFilter !== 'ALL' && a.post !== currentPmPostFilter) return false;
         if (talFilter !== 'ALL' && a.staffId !== talFilter) return false;
         if (stFilter !== 'ALL' && a.status !== stFilter) return false;
         return true;
@@ -2127,13 +2433,13 @@
 
         return `
           <tr id="row-${a.id}" class="${isHighlighted ? 'row-highlight' : ''} ${!isEligible ? 'row-blocked' : ''}">
-            <td>
+            <td style="max-width:130px;">
               <strong>${escapeHtml(ev.eventName)}</strong>
               <div class="muted">${escapeHtml(ev.venue)}</div>
             </td>
-            <td>
+            <td style="max-width:165px;">
               <div style="font-weight:700;">${escapeHtml(t.name)}</div>
-              <div class="flex-gap" style="margin-top:3px;">
+              <div class="flex-gap" style="margin-top:3px;gap:4px;">
                 <span class="mono muted">${escapeHtml(a.staffId)}</span>
                 <span class="badge ${isEligible ? 'badge-success' : 'badge-danger'}">${escapeHtml(t.status)}</span>
                 ${avg !== null ? `<span class="badge badge-neutral">${avg.toFixed(1)} ★</span>` : `<span class="badge badge-neutral">New</span>`}
@@ -2141,8 +2447,8 @@
               </div>
             </td>
             <td>
-              <input type="date" value="${escapeHtml(a.date)}" onchange="updateAssignmentField('${a.id}', 'date', this.value)" style="min-width:142px;margin-bottom:5px;" />
-              <input type="text" value="${escapeHtml(a.shift)}" onchange="updateAssignmentField('${a.id}', 'shift', this.value)" style="min-width:125px;" class="mono" />
+              <input type="date" value="${escapeHtml(a.date)}" onchange="updateAssignmentField('${a.id}', 'date', this.value)" style="width:124px;margin-bottom:4px;padding:4px 6px;" />
+              <input type="text" value="${escapeHtml(a.shift)}" onchange="updateAssignmentField('${a.id}', 'shift', this.value)" style="width:124px;padding:4px 6px;" class="mono" />
             </td>
             <td>
               <select class="pm-select-location" onchange="handleTableLocationChange('${a.id}', this)">
@@ -2155,47 +2461,132 @@
               </select>
             </td>
             <td>
-              <div class="muted" style="margin-bottom:4px;">Pub: ${escapeHtml(publicPay)}</div>
-              <div class="flex-gap">
+              <div class="muted" style="margin-bottom:3px;font-size:11px;">Pub: ${escapeHtml(publicPay)}</div>
+              <div class="flex-gap" style="gap:4px;flex-wrap:nowrap;">
                 <span class="muted">HK$</span>
-                <input type="number" value="${a.agreedPay}" onchange="updateAssignmentField('${a.id}', 'agreedPay', Number(this.value))" style="width:78px;" />
+                <input type="number" value="${a.agreedPay}" onchange="updateAssignmentField('${a.id}', 'agreedPay', Number(this.value))" style="width:62px;padding:4px 6px;" />
               </div>
             </td>
             <td>
               <select class="pm-select-status status-${escapeHtml(a.status)}" onchange="updateAssignmentStatus('${a.id}', this.value)" ${!isEligible ? 'disabled' : ''}>
                 <option value="Pending" ${a.status === 'Pending' ? 'selected' : ''}>Pending</option>
                 <option value="Confirmed" ${a.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
-                <option value="Standby" ${a.status === 'Standby' ? 'selected' : ''}>Standby</option>
+                <option value="Standby" ${a.status === 'Standby' ? 'selected' : ''}>Standby (Backup)</option>
                 <option value="Draft" ${a.status === 'Draft' ? 'selected' : ''}>Draft</option>
                 ${a.status === 'Blocked' ? '<option value="Blocked" selected>Blocked</option>' : ''}
               </select>
             </td>
             <td>
-              <select onchange="rateAssignmentShift('${a.id}', this.value)" style="min-width:118px;">
-                <option value="">Rate...</option>
+              <select onchange="rateAssignmentShift('${a.id}', this.value)" style="width:82px;padding:4px 6px;">
+                <option value="">Rate</option>
                 <option value="5" ${a.shiftRating == 5 ? 'selected' : ''}>5.0 ★</option>
                 <option value="4.5" ${a.shiftRating == 4.5 ? 'selected' : ''}>4.5 ★</option>
                 <option value="4" ${a.shiftRating == 4 ? 'selected' : ''}>4.0 ★</option>
                 <option value="3" ${a.shiftRating == 3 ? 'selected' : ''}>3.0 ★</option>
-                <option value="2" ${a.shiftRating == 2 ? 'selected' : ''}>2.0 ★ (Block)</option>
+                <option value="2" ${a.shiftRating == 2 ? 'selected' : ''}>2.0 ★</option>
               </select>
             </td>
             <td>
-              <div class="flex-gap">
+              <div class="flex-gap" style="gap:4px;flex-wrap:nowrap;">
                 <button type="button" class="btn btn-success btn-xs" onclick="updateAssignmentStatus('${a.id}', 'Confirmed')" ${!isEligible ? 'disabled' : ''}>Confirm</button>
-                <button type="button" class="btn btn-xs" onclick="duplicateAssignmentDay('${a.id}')">+ Day</button>
+                <button type="button" class="btn btn-xs" onclick="duplicateAssignmentDay('${a.id}')">+Day</button>
               </div>
             </td>
           </tr>
         `;
       }).join('');
     }
+    function openAddShiftModal(isBackupMode = false) {
+      const evSel = document.getElementById('add-shift-event');
+      const currentEv = document.getElementById('pm-filter-event')?.value;
+      evSel.innerHTML = events.map(e => `<option value="${e.eventId}" ${e.eventId === currentEv ? 'selected' : ''}>${escapeHtml(e.eventName)}</option>`).join('');
+      const talSel = document.getElementById('add-shift-talent');
+      talSel.innerHTML = talents.filter(t => t.status === 'Active')
+        .map(t => `<option value="${t.staffId}">${t.staffId} · ${escapeHtml(t.name)}</option>`).join('');
+      document.getElementById('add-shift-zone').innerHTML = buildLocationOptionsHtml('Backstage / Crew Room');
+      document.getElementById('add-shift-default-status').value = isBackupMode ? 'Standby' : 'Draft';
+      document.getElementById('add-shift-modal-title').textContent = isBackupMode
+        ? 'Add Private Backup / Standby Staff'
+        : 'Add Extra / Split Shift Row';
+      document.getElementById('add-shift-modal-desc').textContent = isBackupMode
+        ? 'Adds an internal Standby / Backup staff member for this event without publishing to the public Job Board.'
+        : 'Assign an active talent member to an extra shift row in Draft status.';
+      document.getElementById('add-shift-submit-btn').textContent = isBackupMode ? 'Add to Backup Pool' : 'Add Shift Row';
+      populateAddShiftPosts(isBackupMode);
+      document.getElementById('modal-add-shift').classList.remove('hidden');
+    }
+
+    function populateAddShiftPosts(preferBackup = false) {
+      const evId = document.getElementById('add-shift-event').value;
+      const ev = getEventById(evId);
+      if (ev && ev.startDate) document.getElementById('add-shift-date').value = ev.startDate;
+      const posts = jobPosts.filter(j => j.eventId === evId);
+      const postSel = document.getElementById('add-shift-post');
+      postSel.innerHTML = posts.map(p => `<option value="${escapeHtml(p.post)}" data-shift="${escapeHtml(p.shift)}" data-zone="${escapeHtml(p.defaultZone)}" ${preferBackup && p.internalOnly ? 'selected' : ''}>${escapeHtml(p.post)}${p.internalOnly ? ' (Internal Backup)' : ''}</option>`).join('');
+      syncAddShiftDefaults();
+    }
+
+    function syncAddShiftDefaults() {
+      const postSel = document.getElementById('add-shift-post');
+      const opt = postSel.options[postSel.selectedIndex];
+      if (!opt) return;
+      if (opt.dataset.shift) document.getElementById('add-shift-hours').value = opt.dataset.shift;
+      if (opt.dataset.zone) document.getElementById('add-shift-zone').innerHTML = buildLocationOptionsHtml(opt.dataset.zone);
+    }
+
+    function submitAddShiftRow(e) {
+      e.preventDefault();
+      const evId = document.getElementById('add-shift-event').value;
+      const staffId = document.getElementById('add-shift-talent').value;
+      const date = document.getElementById('add-shift-date').value;
+      const shift = document.getElementById('add-shift-hours').value.trim();
+      const post = document.getElementById('add-shift-post').value;
+      const defaultStatus = document.getElementById('add-shift-default-status').value || 'Draft';
+      const zoneSel = document.getElementById('add-shift-zone');
+      const zone = zoneSel.value === '__CUSTOM__'
+        ? (document.getElementById('add-shift-zone-custom').value.trim() || 'North Lobby')
+        : zoneSel.value;
+      const t = getTalentById(staffId);
+
+      const conflict = findConfirmedConflict(staffId, date, shift, null);
+      if (conflict) {
+        const cEv = getEventById(conflict.eventId);
+        showConflictModal(
+          `<strong>${escapeHtml(t.name)}</strong> already has a confirmed shift on <strong>${escapeHtml(conflict.date)}</strong> (${escapeHtml(conflict.shift)}) at <strong>${escapeHtml(cEv.eventName)}</strong>.`,
+          null
+        );
+        return;
+      }
+
+      const newId = 'ASN-' + String(Date.now()).slice(-5);
+      assignments.push({
+        id: newId,
+        eventId: evId,
+        jobId: '',
+        staffId,
+        date,
+        shift,
+        zone,
+        post,
+        agreedPay: t ? t.rate : 90,
+        status: defaultStatus,
+        shiftRating: ''
+      });
+
+      closeModal('modal-add-shift');
+      highlightedAssignmentId = newId;
+      renderPmWorkspace();
+      saveTableToSheet('assignments');
+      showToast(defaultStatus === 'Standby'
+        ? `Added ${t.name} to private Backup / Standby pool.`
+        : 'Added shift row to PM Assignment table.');
+    }
 
     function handleTableLocationChange(assignmentId, selectEl) {
       if (selectEl.value === '__CUSTOM__') {
-        const custom = window.prompt('Enter custom venue location / zone:');
-        if (custom && custom.trim()) {
-          updateAssignmentField(assignmentId, 'zone', custom.trim());
+        const customZone = prompt('Enter custom venue zone / location:');
+        if (customZone && customZone.trim()) {
+          updateAssignmentField(assignmentId, 'zone', customZone.trim());
         }
         renderPmAssignmentTable();
       } else {
@@ -2533,6 +2924,11 @@
       const zone = zoneSel.value === '__CUSTOM__'
         ? (document.getElementById('ev-form-zone-custom').value.trim() || 'North Lobby')
         : zoneSel.value;
+      const isInternalOnly = document.getElementById('ev-form-visibility').value === 'internal';
+      const quotaNum = parseInt(document.getElementById('ev-form-quota').value, 10) || 4;
+      const datesList = endDate && endDate !== startDate ? enumerateDates(startDate, endDate) : [startDate];
+      const dailyCaps = {};
+      datesList.forEach(d => { dailyCaps[d] = quotaNum; });
 
       jobPosts.unshift({
         jobId: 'JOB-' + String(Date.now()).slice(-4),
@@ -2541,14 +2937,18 @@
         shift: document.getElementById('ev-form-shift').value.trim(),
         defaultZone: zone,
         payDisplay: document.getElementById('ev-form-pay').value.trim(),
-        quota: parseInt(document.getElementById('ev-form-quota').value, 10) || 4,
+        quota: quotaNum,
+        dailyCaps,
+        internalOnly: isInternalOnly,
         briefing: document.getElementById('ev-form-briefing').value.trim()
       });
 
       saveTableToSheet('events');
       saveTableToSheet('jobPosts');
-      showToast('Published opening to Job Board!');
-      switchPortal('jobs');
+      showToast(isInternalOnly
+        ? 'Saved private Backup / Internal post (hidden from public Job Board).'
+        : 'Published opening to Job Board!');
+      switchPortal(isInternalOnly ? 'pm' : 'jobs');
     }
 
     /* Master.Talent Directory */
