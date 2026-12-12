@@ -597,11 +597,26 @@
       border-radius: 16px;
       width: 100%;
       max-width: 520px;
-      max-height: 92vh;
+      max-height: 90vh;
       overflow-y: auto;
-      padding: 22px;
+      padding: 18px 20px;
       box-shadow: var(--shadow-lg);
       border: 1px solid var(--border);
+    }
+
+    .modal-footer-sticky {
+      position: sticky;
+      bottom: -18px;
+      background: #ffffff;
+      padding-top: 12px;
+      padding-bottom: 4px;
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      z-index: 5;
     }
 
     .modal-header {
@@ -1226,7 +1241,7 @@
         <h3 class="modal-title" id="add-shift-modal-title">Add Extra / Split Shift Row</h3>
         <button type="button" class="btn btn-xs" onclick="closeModal('modal-add-shift')">✕</button>
       </div>
-      <p class="muted" id="add-shift-modal-desc" style="margin-top:0;margin-bottom:12px;"></p>
+      <p class="muted" id="add-shift-modal-desc" style="margin-top:0;margin-bottom:10px;"></p>
       <form onsubmit="submitAddShiftRow(event)">
         <input type="hidden" id="add-shift-default-status" value="Draft" />
         <div class="grid-2">
@@ -1239,7 +1254,7 @@
             <select id="add-shift-talent"></select>
           </div>
         </div>
-        <div class="grid-2" style="margin-top:12px;">
+        <div class="grid-2" style="margin-top:10px;">
           <div>
             <label class="field-label">Shift Date *</label>
             <input type="date" id="add-shift-date" required value="2026-12-16" />
@@ -1249,7 +1264,7 @@
             <input type="text" id="add-shift-hours" required value="09:00-18:00" />
           </div>
         </div>
-        <div class="grid-2" style="margin-top:12px;">
+        <div class="grid-2" style="margin-top:10px;">
           <div>
             <label class="field-label">Location (Internal Zone) *</label>
             <select id="add-shift-zone" onchange="handleCustomLocationSelect(this, 'add-shift-zone-custom')"></select>
@@ -1260,7 +1275,7 @@
             <select id="add-shift-post" onchange="syncAddShiftDefaults()"></select>
           </div>
         </div>
-        <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
+        <div class="modal-footer-sticky">
           <button type="button" class="btn" onclick="closeModal('modal-add-shift')">Cancel</button>
           <button type="submit" class="btn btn-primary" id="add-shift-submit-btn">Add Shift Row</button>
         </div>
@@ -1320,53 +1335,6 @@
         <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
           <button type="button" class="btn" onclick="closeModal('modal-interview')">Cancel</button>
           <button type="submit" class="btn btn-primary">Book Interview</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- PM ADD SHIFT ROW MODAL -->
-  <div id="modal-add-shift" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3 class="modal-title">Add Extra / Split Shift Row</h3>
-        <button type="button" class="btn btn-xs" onclick="closeModal('modal-add-shift')">✕</button>
-      </div>
-      <form onsubmit="submitAddShiftRow(event)">
-        <div class="grid-2">
-          <div>
-            <label class="field-label">Event *</label>
-            <select id="add-shift-event" onchange="populateAddShiftPosts()"></select>
-          </div>
-          <div>
-            <label class="field-label">Active Talent *</label>
-            <select id="add-shift-talent"></select>
-          </div>
-        </div>
-        <div class="grid-2" style="margin-top:12px;">
-          <div>
-            <label class="field-label">Shift Date *</label>
-            <input type="date" id="add-shift-date" required value="2026-12-16" />
-          </div>
-          <div>
-            <label class="field-label">Shift Hours (24H) *</label>
-            <input type="text" id="add-shift-hours" required value="09:00-18:00" />
-          </div>
-        </div>
-        <div class="grid-2" style="margin-top:12px;">
-          <div>
-            <label class="field-label">Location (Internal Zone) *</label>
-            <select id="add-shift-zone" onchange="handleCustomLocationSelect(this, 'add-shift-zone-custom')"></select>
-            <input type="text" id="add-shift-zone-custom" class="hidden" style="margin-top:6px;" placeholder="Custom location..." />
-          </div>
-          <div>
-            <label class="field-label">Assigned Post (Event Roles) *</label>
-            <select id="add-shift-post" onchange="syncAddShiftDefaults()"></select>
-          </div>
-        </div>
-        <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
-          <button type="button" class="btn" onclick="closeModal('modal-add-shift')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Add Shift Row</button>
         </div>
       </form>
     </div>
@@ -2877,80 +2845,6 @@
       link.download = 'ExProJob_Final_Roster.csv';
       link.click();
       URL.revokeObjectURL(url);
-    }
-
-    function openAddShiftModal() {
-      const evSel = document.getElementById('add-shift-event');
-      evSel.innerHTML = events.map(e => `<option value="${e.eventId}">${escapeHtml(e.eventName)}</option>`).join('');
-      const talSel = document.getElementById('add-shift-talent');
-      talSel.innerHTML = talents.filter(t => t.status === 'Active')
-        .map(t => `<option value="${t.staffId}">${t.staffId} · ${escapeHtml(t.name)}</option>`).join('');
-      document.getElementById('add-shift-zone').innerHTML = buildLocationOptionsHtml('North Lobby');
-      populateAddShiftPosts();
-      document.getElementById('modal-add-shift').classList.remove('hidden');
-    }
-
-    function populateAddShiftPosts() {
-      const evId = document.getElementById('add-shift-event').value;
-      const ev = getEventById(evId);
-      if (ev && ev.startDate) document.getElementById('add-shift-date').value = ev.startDate;
-      const posts = jobPosts.filter(j => j.eventId === evId);
-      const postSel = document.getElementById('add-shift-post');
-      postSel.innerHTML = posts.map(p => `<option value="${escapeHtml(p.post)}" data-shift="${escapeHtml(p.shift)}" data-zone="${escapeHtml(p.defaultZone)}">${escapeHtml(p.post)}</option>`).join('');
-      syncAddShiftDefaults();
-    }
-
-    function syncAddShiftDefaults() {
-      const postSel = document.getElementById('add-shift-post');
-      const opt = postSel.options[postSel.selectedIndex];
-      if (!opt) return;
-      if (opt.dataset.shift) document.getElementById('add-shift-hours').value = opt.dataset.shift;
-      if (opt.dataset.zone) document.getElementById('add-shift-zone').innerHTML = buildLocationOptionsHtml(opt.dataset.zone);
-    }
-
-    function submitAddShiftRow(e) {
-      e.preventDefault();
-      const evId = document.getElementById('add-shift-event').value;
-      const staffId = document.getElementById('add-shift-talent').value;
-      const date = document.getElementById('add-shift-date').value;
-      const shift = document.getElementById('add-shift-hours').value.trim();
-      const post = document.getElementById('add-shift-post').value;
-      const zoneSel = document.getElementById('add-shift-zone');
-      const zone = zoneSel.value === '__CUSTOM__'
-        ? (document.getElementById('add-shift-zone-custom').value.trim() || 'North Lobby')
-        : zoneSel.value;
-      const t = getTalentById(staffId);
-
-      const conflict = findConfirmedConflict(staffId, date, shift, null);
-      if (conflict) {
-        const cEv = getEventById(conflict.eventId);
-        showConflictModal(
-          `<strong>${escapeHtml(t.name)}</strong> already has a confirmed shift on <strong>${escapeHtml(conflict.date)}</strong> (${escapeHtml(conflict.shift)}) at <strong>${escapeHtml(cEv.eventName)}</strong>.`,
-          null
-        );
-        return;
-      }
-
-      const newId = 'ASN-' + String(Date.now()).slice(-5);
-      assignments.push({
-        id: newId,
-        eventId: evId,
-        jobId: '',
-        staffId,
-        date,
-        shift,
-        zone,
-        post,
-        agreedPay: t ? t.rate : 90,
-        status: 'Draft',
-        shiftRating: ''
-      });
-
-      closeModal('modal-add-shift');
-      highlightedAssignmentId = newId;
-      renderPmWorkspace();
-      saveTableToSheet('assignments');
-      showToast('Added shift row to PM Assignment table.');
     }
 
     /* =========================================================
