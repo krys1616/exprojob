@@ -1,0 +1,2888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExproJob — Talent Job Board & Roster System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #94a3b8;
+      --text: #0b192c;
+      --text-secondary: #334155;
+      --muted: #64748b;
+      --primary: #0056b3;
+      --primary-hover: #004494;
+      --primary-soft: #eef6ff;
+      --brand-cyan: #38b6ff;
+      --brand-teal: #0097a7;
+      --brand-navy: #0047ab;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --indigo: #0047ab;
+      --indigo-soft: #e0f2fe;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 2px 8px rgba(11, 25, 44, 0.05), 0 1px 2px rgba(11, 25, 44, 0.04);
+      --shadow-lg: 0 24px 32px -8px rgba(11, 25, 44, 0.14), 0 10px 14px -6px rgba(11, 25, 44, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* Top Header Navigation */
+    .topbar {
+      background: #ffffff;
+      color: var(--text);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(11, 25, 44, 0.04);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .expro-logo-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 0px;
+      user-select: none;
+    }
+
+    .expro-logo-mark {
+      width: 44px;
+      height: 36px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .expro-logo-wordmark {
+      display: flex;
+      align-items: center;
+      line-height: 1;
+    }
+
+    .expro-logo-main {
+      font-family: "Fredoka", "Nunito", "Plus Jakarta Sans", sans-serif;
+      font-size: 23px;
+      font-weight: 600;
+      color: #0047ab;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+
+    .expro-logo-accent {
+      font-family: "Fredoka", "Nunito", "Plus Jakarta Sans", sans-serif;
+      font-weight: 600;
+      color: #008b9a;
+    }
+
+    .portal-nav {
+      display: inline-flex;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid #e2e8f0;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: var(--brand-navy);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .nav-tab.active {
+      background: #ffffff;
+      color: var(--brand-navy);
+      font-weight: 700;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    .nav-tab svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .lock-icon {
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 20px 64px;
+    }
+
+    /* Section Header */
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .section-subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .grid-jobs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 18px;
+    }
+
+    .grid-quotas {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--surface-alt); border-color: #64748b; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: var(--brand-navy); color: #fff; border-color: var(--brand-navy); }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-success:hover { background: #166534; }
+
+    .btn-indigo { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    .btn-indigo:hover { background: #003580; }
+
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border-color: #fca5a5; }
+    .btn-danger-soft:hover { background: #fecaca; }
+
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
+    .btn-xs { padding: 4px 8px; font-size: 11.5px; }
+    .btn-block { width: 100%; }
+
+    /* Pills & Badges */
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover { border-color: var(--brand-navy); color: var(--brand-navy); }
+    .pill.active {
+      background: var(--brand-navy);
+      color: #fff;
+      border-color: var(--brand-navy);
+      box-shadow: 0 2px 6px rgba(0, 71, 171, 0.25);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .badge-primary { background: var(--indigo-soft); color: var(--brand-navy); }
+    .badge-indigo { background: var(--indigo-soft); color: var(--indigo); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-neutral { background: #f1f5f9; color: #475569; }
+
+    /* Form Controls — High Contrast & Generous Size */
+    label.field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      min-height: 38px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      background-color: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    select {
+      padding-right: 30px;
+      cursor: pointer;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--brand-navy);
+      box-shadow: 0 0 0 3px rgba(0, 71, 171, 0.16);
+    }
+
+    input[readonly] {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    /* Enhanced Pull-Downs in PM Table */
+    .pm-select-location {
+      min-width: 165px;
+      font-weight: 600;
+      background-color: #f8fafc;
+      border-color: #64748b;
+    }
+
+    .pm-select-post {
+      min-width: 195px;
+      font-weight: 600;
+      background-color: #ffffff;
+      border-color: #64748b;
+    }
+
+    .pm-select-status {
+      min-width: 140px;
+      font-weight: 700;
+      border-width: 1.5px;
+    }
+
+    .pm-select-status.status-Confirmed {
+      background-color: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+
+    .pm-select-status.status-Pending {
+      background-color: #fef3c7;
+      border-color: #d97706;
+      color: #78350f;
+    }
+
+    .pm-select-status.status-Standby {
+      background-color: #e0f2fe;
+      border-color: #0284c7;
+      color: #0c4a6e;
+    }
+
+    .pm-select-status.status-Draft {
+      background-color: #f1f5f9;
+      border-color: #64748b;
+      color: #334155;
+    }
+
+    .pm-select-status.status-Blocked {
+      background-color: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    /* Job Cards */
+    .job-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--brand-cyan);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .job-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px -5px rgba(11, 25, 44, 0.08);
+    }
+
+    .job-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .job-card-event {
+      margin: 0 0 4px;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .job-card-post {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--brand-navy);
+      margin-bottom: 12px;
+    }
+
+    .job-detail-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .job-briefing {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1.5px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr.row-highlight {
+      background: #eef6ff !important;
+      outline: 2px solid var(--brand-navy);
+    }
+    tr.row-blocked {
+      background: #fef2f2;
+    }
+
+    /* Subtabs */
+    .subtabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .subtab {
+      padding: 8px 15px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .subtab.active {
+      background: var(--brand-navy);
+      color: #fff;
+      border-color: var(--brand-navy);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 25, 44, 0.58);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* Utilities */
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .flex-gap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--text);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      z-index: 90;
+      max-width: 380px;
+    }
+
+    @media print {
+      .topbar, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. TOP NAVIGATION BAR WITH EXPROJOB BRAND LOCKUP & SEGMENTED PILLS -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="expro-logo-lockup" aria-label="ExProJob">
+        <svg class="expro-logo-mark" viewBox="0 0 92 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="38" cy="23" r="19" fill="#38B6FF" />
+          <circle cx="67" cy="36" r="6.5" fill="#00C4CC" />
+          <circle cx="21" cy="52" r="12.5" fill="#008B9A" />
+          <circle cx="53" cy="57" r="14.5" fill="#0047AB" />
+        </svg>
+        <div class="expro-logo-wordmark">
+          <span class="expro-logo-main">ExPro<span class="expro-logo-accent">Job</span></span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="portal-nav" aria-label="ExProJob Portals">
+      <button class="nav-tab active" id="nav-jobs" onclick="switchPortal('jobs')" title="Talent Job Board">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+        <span>Jobs</span>
+      </button>
+      <button class="nav-tab" id="nav-pm" onclick="requestPortal('pm')" title="Project Manager Portal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        <span>PM</span>
+        <span class="lock-icon" id="lock-badge-pm">🔒</span>
+      </button>
+      <button class="nav-tab" id="nav-admin" onclick="requestPortal('admin')" title="Admin & HR Portal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Admin</span>
+        <span class="lock-icon" id="lock-badge-admin">🔒</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- =========================================================
+         PORTAL 1: TALENT JOB BOARD (PUBLIC / STAFF VIEW)
+    ========================================================== -->
+    <section id="portal-jobs">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Job Board</h1>
+          <p class="section-subtitle">Browse active event shifts and register your interest.</p>
+        </div>
+        <button class="btn btn-primary" onclick="openInterviewModal()">New Applicant? Book 15-min Interview →</button>
+      </div>
+
+      <div class="filter-pills" id="job-event-pills"></div>
+      <div class="grid-jobs" id="job-cards-grid"></div>
+    </section>
+
+    <!-- =========================================================
+         PORTAL 2: PROJECT MANAGER (PM) PORTAL
+    ========================================================== -->
+    <section id="portal-pm" class="hidden">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">PM Assignment &amp; Roster</h1>
+          <p class="section-subtitle">Assign internal locations &amp; posts, manage shift schedules, and confirm final rosters.</p>
+        </div>
+        <div class="flex-gap">
+          <button class="btn btn-indigo btn-sm" onclick="openAddShiftModal()">+ Add Shift Row</button>
+          <button class="btn btn-danger-soft btn-sm" onclick="lockPortal('pm')">Lock PM 🔒</button>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="card" style="padding:14px 16px;">
+        <div class="grid-4">
+          <div>
+            <label class="field-label">Event Filter</label>
+            <select id="pm-filter-event" onchange="renderPmWorkspace()"></select>
+          </div>
+          <div>
+            <label class="field-label">Talent Schedule Filter</label>
+            <select id="pm-filter-talent" onchange="renderPmWorkspace()"></select>
+          </div>
+          <div>
+            <label class="field-label">Booking Status</label>
+            <select id="pm-filter-status" onchange="renderPmWorkspace()">
+              <option value="ALL">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Standby">Standby</option>
+              <option value="Draft">Draft</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Sort Schedule By</label>
+            <select id="pm-sort-by" onchange="renderPmWorkspace()">
+              <option value="talent">By Talent (Full Schedule)</option>
+              <option value="date">By Date &amp; Shift Time</option>
+              <option value="event">By Event</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="subtabs">
+        <button class="subtab active" id="pm-tab-btn-assign" onclick="switchPmSubtab('assign')">1. PM Assignment &amp; Quotas</button>
+        <button class="subtab" id="pm-tab-btn-roster" onclick="switchPmSubtab('roster')">2. Confirmed Final Roster</button>
+      </div>
+
+      <!-- PM Subtab 1: Quotas & Assignment Table -->
+      <div id="pm-subtab-assign">
+        <div class="grid-quotas" id="pm-quota-cards"></div>
+
+        <div class="card" style="padding:16px;">
+          <div class="flex-between" style="margin-bottom:12px;">
+            <strong style="font-size:15px;">Applicant &amp; Shift Assignment Table</strong>
+            <span class="muted">Location, Post &amp; Status pull-downs sync live with Final Roster</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Talent (StaffID &amp; Name)</th>
+                  <th>Date &amp; Shift Hours</th>
+                  <th>Location (Internal Zone)</th>
+                  <th>Assigned Post</th>
+                  <th>Public / Agreed Pay</th>
+                  <th>Status</th>
+                  <th>Shift Rating</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="pm-assignment-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PM Subtab 2: Confirmed Final Roster -->
+      <div id="pm-subtab-roster" class="hidden">
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:14px;">
+            <div>
+              <h3 style="margin:0;font-size:16px;">Confirmed Final Roster (<span id="final-roster-count">0</span> Shifts)</h3>
+              <span class="muted">Includes confirmed active staff only. Private pay rates and ratings are excluded.</span>
+            </div>
+            <div class="flex-gap no-print">
+              <button class="btn btn-sm" onclick="exportFinalRosterCsv()">⬇ Export CSV</button>
+              <button class="btn btn-primary btn-sm" onclick="window.print()">🖨 Print Roster</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>ShiftUID</th>
+                  <th>StaffID</th>
+                  <th>Standardized Name</th>
+                  <th>WhatsApp</th>
+                  <th>Date</th>
+                  <th>Shift</th>
+                  <th>Location (Zone)</th>
+                  <th>Assigned Post</th>
+                </tr>
+              </thead>
+              <tbody id="final-roster-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         PORTAL 3: ADMIN / HR PORTAL (INCLUDES IT SUPPORT TAB)
+    ========================================================== -->
+    <section id="portal-admin" class="hidden">
+      <div class="section-header">
+        <div>
+          <h1 class="section-title">Admin / HR Portal</h1>
+          <p class="section-subtitle">Publish multi-day events, manage Master.Talent &amp; payroll bank details, run interviews, and export Check-In JSON.</p>
+        </div>
+        <button class="btn btn-danger-soft btn-sm" onclick="lockPortal('admin')">Lock Admin 🔒</button>
+      </div>
+
+      <div class="subtabs">
+        <button class="subtab active" id="adm-tab-btn-publish" onclick="switchAdminSubtab('publish')">1. + Post Event / Job Opening</button>
+        <button class="subtab" id="adm-tab-btn-talent" onclick="switchAdminSubtab('talent')">2. Master.Talent Directory</button>
+        <button class="subtab" id="adm-tab-btn-interviews" onclick="switchAdminSubtab('interviews')">3. Interview Queue (UTC+8)</button>
+        <button class="subtab" id="adm-tab-btn-it" onclick="switchAdminSubtab('it')">4. IT Support (Check-In JSON &amp; Script)</button>
+      </div>
+
+      <!-- Admin Subtab 1: Publish Event & Job Opening -->
+      <div id="adm-subtab-publish">
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:14px;">
+            <h3 style="margin:0;font-size:16px;">Publish Event &amp; Job Opening</h3>
+            <div class="flex-gap">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-mode-new-ev" onclick="setEventFormMode('new')">+ New Event (Auto ID)</button>
+              <button type="button" class="btn btn-sm" id="btn-mode-existing-ev" onclick="setEventFormMode('existing')">Existing Event (Select)</button>
+            </div>
+          </div>
+
+          <form id="publish-event-form" onsubmit="handlePublishEvent(event)">
+            <div class="grid-3">
+              <div>
+                <label class="field-label">Event ID (Internal Auto-Generated)</label>
+                <input type="text" id="ev-form-id" readonly class="mono" />
+              </div>
+
+              <div id="ev-name-new-wrap">
+                <label class="field-label">New Event Name *</label>
+                <input type="text" id="ev-form-name" required placeholder="e.g. Spring Luxury Watch Expo 2026" />
+              </div>
+
+              <div id="ev-name-existing-wrap" class="hidden">
+                <label class="field-label">Select Existing Event *</label>
+                <select id="ev-form-existing-select" onchange="populateExistingEventFields()"></select>
+              </div>
+
+              <div>
+                <label class="field-label">Public Venue *</label>
+                <input type="text" id="ev-form-venue" required placeholder="e.g. HKCEC / AsiaWorld-Expo" />
+              </div>
+            </div>
+
+            <div class="grid-3" style="margin-top:12px;">
+              <div>
+                <label class="field-label">Start Date *</label>
+                <input type="date" id="ev-form-start" required value="2026-12-26" />
+              </div>
+              <div>
+                <label class="field-label">End Date (Optional for multi-day)</label>
+                <input type="date" id="ev-form-end" />
+              </div>
+              <div>
+                <label class="field-label">Schedule / Period Note</label>
+                <input type="text" id="ev-form-period-note" placeholder="e.g. 3-Day Exhibition (Daily 09:00-18:00)" />
+              </div>
+            </div>
+
+            <hr style="border:none;border-top:1px dashed var(--border-strong);margin:16px 0;" />
+
+            <div class="grid-4">
+              <div>
+                <label class="field-label">Role / Post Title *</label>
+                <input type="text" id="ev-form-post" required placeholder="e.g. VIP Registration Hostess" />
+              </div>
+              <div>
+                <label class="field-label">Default Shift Hours *</label>
+                <input type="text" id="ev-form-shift" required value="09:00-18:00" />
+              </div>
+              <div>
+                <label class="field-label">Default Location (Internal Zone)</label>
+                <select id="ev-form-zone-select" onchange="handleCustomLocationSelect(this, 'ev-form-zone-custom')"></select>
+                <input type="text" id="ev-form-zone-custom" class="hidden" style="margin-top:6px;" placeholder="Enter custom zone name..." />
+              </div>
+              <div>
+                <label class="field-label">Target Headcount (Open Pax) *</label>
+                <input type="number" id="ev-form-quota" required min="1" value="6" />
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:12px;">
+              <div>
+                <label class="field-label">Public Pay Rate Display *</label>
+                <input type="text" id="ev-form-pay" required placeholder="e.g. HK$95/hr or From HK$115/hr (DOE)" />
+              </div>
+              <div>
+                <label class="field-label">General Briefing &amp; Dress Code (Shown on Job Board)</label>
+                <input type="text" id="ev-form-briefing" placeholder="e.g. Smart black blazer, black trousers, punctual arrival 15m early" />
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              <button type="submit" class="btn btn-primary">Publish to Job Board</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Admin Subtab 2: Master.Talent Directory -->
+      <div id="adm-subtab-talent" class="hidden">
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:12px;">
+            <h3 style="margin:0;font-size:16px;" id="mt-form-heading">Add / Edit Master.Talent Record</h3>
+            <div class="flex-gap">
+              <button type="button" class="btn btn-sm" onclick="downloadMasterTalentTemplate()">⬇ Download Excel Template</button>
+              <label class="btn btn-primary btn-sm" style="margin:0;cursor:pointer;">
+                ⬆ Import Excel / CSV
+                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importMasterTalentFile(event)" />
+              </label>
+            </div>
+          </div>
+
+          <form id="mt-form" onsubmit="saveMasterTalent(event)">
+            <input type="hidden" id="mt-edit-staffid" />
+            <div class="grid-4">
+              <div>
+                <label class="field-label">StaffID (Auto)</label>
+                <input type="text" id="mt-staffid" readonly class="mono" />
+              </div>
+              <div>
+                <label class="field-label">English Name *</label>
+                <input type="text" id="mt-eng" required placeholder="e.g. Jackson" />
+              </div>
+              <div>
+                <label class="field-label">SURNAME *</label>
+                <input type="text" id="mt-sur" required placeholder="e.g. CHAN" />
+              </div>
+              <div>
+                <label class="field-label">Chinese Given Name(s) *</label>
+                <input type="text" id="mt-giv" required placeholder="e.g. Tai Man" />
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-top:10px;">
+              <div>
+                <label class="field-label">Country Code *</label>
+                <select id="mt-cc">
+                  <option value="852">852 (HK)</option>
+                  <option value="86">86 (China)</option>
+                  <option value="81">81 (Japan)</option>
+                  <option value="61">61 (Australia)</option>
+                  <option value="44">44 (UK)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">WhatsApp No. (Auto-Normalized) *</label>
+                <input type="text" id="mt-wa" required placeholder="e.g. 91234567" />
+              </div>
+              <div>
+                <label class="field-label">Roles &amp; Skills</label>
+                <input type="text" id="mt-skills" placeholder="Supervisor, VIP Check-In, Hostess" />
+              </div>
+              <div>
+                <label class="field-label">Lifecycle Status *</label>
+                <select id="mt-status">
+                  <option value="Active">Active (Eligible)</option>
+                  <option value="Inactive">Inactive (On Break)</option>
+                  <option value="Withdrawal">Withdrawal (Left Agency)</option>
+                  <option value="Blacklist">Blacklist (Blocked / &lt; 2.5)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-top:10px;">
+              <div>
+                <label class="field-label">Payment Method</label>
+                <select id="mt-pay-method">
+                  <option value="Bank Transfer">Bank Transfer (Autopay)</option>
+                  <option value="FPS">FPS</option>
+                  <option value="Cheque">Cheque</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Bank Name &amp; Code</label>
+                <input type="text" id="mt-bank" placeholder="e.g. HSBC (004)" />
+              </div>
+              <div>
+                <label class="field-label">Bank Account / FPS No.</label>
+                <input type="text" id="mt-acc" placeholder="e.g. 808-451920-838" class="mono" />
+              </div>
+              <div>
+                <label class="field-label">Account Holder Name</label>
+                <input type="text" id="mt-holder" placeholder="e.g. CHAN TAI MAN JACKSON" />
+              </div>
+            </div>
+
+            <div style="margin-top:12px;" class="flex-gap">
+              <button type="submit" class="btn btn-primary">Save Talent Record</button>
+              <button type="button" class="btn" onclick="resetMasterTalentForm()">Clear / New</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:12px;">
+            <strong style="font-size:15px;">Master.Talent Records (<span id="mt-total-count">0</span>)</strong>
+            <div class="flex-gap">
+              <select id="mt-filter-status" onchange="renderMasterTalentTable()" style="width:auto;min-width:150px;">
+                <option value="ALL">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Withdrawal">Withdrawal</option>
+                <option value="Blacklist">Blacklist</option>
+              </select>
+              <input type="text" id="mt-search" oninput="renderMasterTalentTable()" placeholder="Search ID, name, WhatsApp..." style="width:220px;" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>StaffID</th>
+                  <th>Standardized Name</th>
+                  <th>WhatsApp</th>
+                  <th>Status</th>
+                  <th>Avg Rating</th>
+                  <th>Payroll Bank Details</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="mt-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Subtab 3: Interview Queue -->
+      <div id="adm-subtab-interviews" class="hidden">
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:16px;">New Applicant 15-Minute Interview Queue</h3>
+              <span class="muted">Time Zone Locked: Asia/Hong_Kong (UTC+8) · Promote passed candidates to Master.Talent</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Applicant Name</th>
+                  <th>WhatsApp</th>
+                  <th>Interview Slot (UTC+8)</th>
+                  <th>Format (HR Assigned)</th>
+                  <th>Outcome</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="interview-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Subtab 4: IT Support (Moved under Admin) -->
+      <div id="adm-subtab-it" class="hidden">
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:16px;">Check-In APP JSON Export</h3>
+              <span class="muted">Exports confirmed shifts formatted for your on-site Check-In system.</span>
+            </div>
+            <div class="flex-gap">
+              <select id="it-event-select" onchange="renderItSupportView()" style="width:auto;min-width:220px;"></select>
+              <button class="btn btn-sm" onclick="copyCheckInJson()">Copy JSON</button>
+              <button class="btn btn-primary btn-sm" onclick="downloadCheckInJson()">⬇ Download .json</button>
+            </div>
+          </div>
+          <pre id="it-json-output" class="mono" style="background:#0b192c;color:#e2e8f0;padding:14px;border-radius:10px;overflow-x:auto;font-size:12.5px;margin:0;"></pre>
+        </div>
+
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;font-size:16px;">Google Apps Script (Sheets → Check-In JSON)</h3>
+              <span class="muted">Ready-to-paste script for your Google Sheets workspace.</span>
+            </div>
+            <button class="btn btn-sm" onclick="copyAppsScript()">Copy Apps Script</button>
+          </div>
+          <pre id="it-apps-script" class="mono" style="background:#0b192c;color:#93c5fd;padding:14px;border-radius:10px;overflow-x:auto;font-size:12px;margin:0;"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       MODALS
+  ========================================================== -->
+
+  <!-- PIN UNLOCK MODAL (NO PIN HINTS DISPLAYED) -->
+  <div id="modal-pin" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:360px;text-align:center;">
+      <div class="modal-header" style="justify-content:center;">
+        <h3 class="modal-title" id="pin-modal-title">Unlock Portal</h3>
+      </div>
+      <p class="muted" style="margin-top:0;margin-bottom:14px;">Enter your 4-digit access code to continue.</p>
+      <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••"
+             onkeydown="if(event.key==='Enter') submitPortalPin()"
+             style="text-align:center;font-size:24px;letter-spacing:10px;margin-bottom:10px;" />
+      <div id="pin-error-msg" class="hidden" style="color:var(--danger);font-size:12.5px;font-weight:600;margin-bottom:10px;">
+        Invalid access code. Please try again.
+      </div>
+      <div class="flex-gap" style="justify-content:center;margin-top:12px;">
+        <button type="button" class="btn" onclick="closeModal('modal-pin')">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="submitPortalPin()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TALENT REGISTER INTEREST MODAL -->
+  <div id="modal-register" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="reg-title">Register Interest</h3>
+        <button type="button" class="btn btn-xs" onclick="closeModal('modal-register')">✕</button>
+      </div>
+      <form onsubmit="submitTalentInterest(event)">
+        <input type="hidden" id="reg-job-id" />
+        <div style="margin-bottom:12px;">
+          <label class="field-label">Have you worked with ExPro before and completed staff registration?</label>
+          <select id="reg-is-registered" onchange="toggleRegistrationGate()">
+            <option value="yes">Yes — I am a registered ExPro talent</option>
+            <option value="no">No — I am a new applicant</option>
+          </select>
+        </div>
+
+        <div id="reg-existing-pane">
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Country Code *</label>
+              <select id="reg-cc">
+                <option value="852">852 (HK)</option>
+                <option value="86">86 (China)</option>
+                <option value="81">81 (Japan)</option>
+                <option value="61">61 (Australia)</option>
+                <option value="44">44 (UK)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">WhatsApp Number *</label>
+              <input type="text" id="reg-wa" placeholder="e.g. 91234567" />
+            </div>
+          </div>
+
+          <div id="reg-days-wrap" style="margin-top:12px;"></div>
+
+          <div style="margin-top:12px;">
+            <label class="field-label">Availability / Transport Note (Optional)</label>
+            <input type="text" id="reg-note" placeholder="e.g. Available all days, prefer morning shift" />
+          </div>
+
+          <div id="reg-status-msg" style="margin-top:12px;font-size:13px;"></div>
+
+          <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
+            <button type="button" class="btn" onclick="closeModal('modal-register')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Submit Interest</button>
+          </div>
+        </div>
+
+        <div id="reg-new-pane" class="hidden" style="background:var(--primary-soft);border:1px solid #bae6fd;padding:14px;border-radius:10px;">
+          <strong style="color:var(--brand-navy);">New Applicant Registration Required</strong>
+          <p class="muted" style="margin:6px 0 12px;">Please complete a 15-minute HR interview (HK/China UTC+8) first so we can verify your profile and issue your StaffID.</p>
+          <button type="button" class="btn btn-primary" onclick="closeModal('modal-register');openInterviewModal();">Book 15-min Interview →</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- NEW APPLICANT 15-MIN INTERVIEW MODAL -->
+  <div id="modal-interview" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">New Applicant · 15-Min Interview</h3>
+        <button type="button" class="btn btn-xs" onclick="closeModal('modal-interview')">✕</button>
+      </div>
+      <p class="muted" style="margin-top:0;">Time Zone: Asia/Hong_Kong (UTC+8) · Format (Phone/Video) assigned by HR.</p>
+      <form onsubmit="submitNewInterview(event)">
+        <div class="grid-3">
+          <div>
+            <label class="field-label">English Name *</label>
+            <input type="text" id="iv-eng" required placeholder="e.g. Chloe" />
+          </div>
+          <div>
+            <label class="field-label">SURNAME *</label>
+            <input type="text" id="iv-sur" required placeholder="e.g. CHEUNG" />
+          </div>
+          <div>
+            <label class="field-label">Given Name(s) *</label>
+            <input type="text" id="iv-giv" required placeholder="e.g. Mei Ling" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label class="field-label">Country Code *</label>
+            <select id="iv-cc">
+              <option value="852">852 (HK)</option>
+              <option value="86">86 (China)</option>
+              <option value="81">81 (Japan)</option>
+              <option value="61">61 (Australia)</option>
+              <option value="44">44 (UK)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">WhatsApp Number *</label>
+            <input type="text" id="iv-wa" required placeholder="e.g. 92345678" />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label class="field-label">Preferred 15-Minute Window (HKT / UTC+8) *</label>
+          <select id="iv-slot">
+            <option>2026-12-14 · 10:30 - 10:45 (UTC+8)</option>
+            <option>2026-12-14 · 11:00 - 11:15 (UTC+8)</option>
+            <option>2026-12-14 · 14:30 - 14:45 (UTC+8)</option>
+            <option>2026-12-15 · 10:00 - 10:15 (UTC+8)</option>
+            <option>2026-12-15 · 16:00 - 16:15 (UTC+8)</option>
+          </select>
+        </div>
+        <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
+          <button type="button" class="btn" onclick="closeModal('modal-interview')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Book Interview</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PM ADD SHIFT ROW MODAL -->
+  <div id="modal-add-shift" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Extra / Split Shift Row</h3>
+        <button type="button" class="btn btn-xs" onclick="closeModal('modal-add-shift')">✕</button>
+      </div>
+      <form onsubmit="submitAddShiftRow(event)">
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Event *</label>
+            <select id="add-shift-event" onchange="populateAddShiftPosts()"></select>
+          </div>
+          <div>
+            <label class="field-label">Active Talent *</label>
+            <select id="add-shift-talent"></select>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label class="field-label">Shift Date *</label>
+            <input type="date" id="add-shift-date" required value="2026-12-16" />
+          </div>
+          <div>
+            <label class="field-label">Shift Hours (24H) *</label>
+            <input type="text" id="add-shift-hours" required value="09:00-18:00" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label class="field-label">Location (Internal Zone) *</label>
+            <select id="add-shift-zone" onchange="handleCustomLocationSelect(this, 'add-shift-zone-custom')"></select>
+            <input type="text" id="add-shift-zone-custom" class="hidden" style="margin-top:6px;" placeholder="Custom location..." />
+          </div>
+          <div>
+            <label class="field-label">Assigned Post (Event Roles) *</label>
+            <select id="add-shift-post" onchange="syncAddShiftDefaults()"></select>
+          </div>
+        </div>
+        <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
+          <button type="button" class="btn" onclick="closeModal('modal-add-shift')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Shift Row</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCHEDULE CONFLICT DETECTED MODAL -->
+  <div id="modal-conflict" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:460px;border-top:5px solid var(--danger);">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color:var(--danger);">⚠ Schedule Conflict Detected</h3>
+        <button type="button" class="btn btn-xs" onclick="closeModal('modal-conflict')">✕</button>
+      </div>
+      <p id="conflict-message" style="margin-top:0;font-size:13.5px;color:var(--text-secondary);"></p>
+      <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
+        <button type="button" class="btn btn-danger-soft hidden" id="btn-delete-conflict-row" onclick="deleteConflictingRow()">Delete Conflicting Row</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal('modal-conflict')">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-box" class="toast hidden"></div>
+
+  <script>
+    /* =========================================================
+       1. INITIAL DATA & GOOGLE SHEETS LIVE DATABASE CONFIG
+    ========================================================= */
+    const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwYrEGMlSoGgDzITQA28hdyyZctQmxyQZ1C9wqpxfOTtqorAYkuk4uZexy5rNPBb_fqsw/exec';
+    let isSyncingToSheet = false;
+
+    const rolePins = { pm: '2222', admin: '1111' };
+    const portalUnlocked = { pm: false, admin: false };
+    let pendingTargetPortal = null;
+    let currentJobEventFilter = 'ALL';
+    let highlightedAssignmentId = null;
+    let pendingConflictDeleteId = null;
+
+    const VENUE_LOCATIONS = [
+      'North Lobby',
+      'Hall 1',
+      'Hall 2',
+      'Hall 5 Control Room',
+      'Main Concourse',
+      'VIP Pier Lounge',
+      'Entrance Gate A',
+      'Backstage / Crew Room'
+    ];
+
+    let events = [
+      {
+        eventId: 'EVT-2026-001',
+        eventName: 'Winter Tech Summit 2026',
+        venue: 'HKCEC',
+        startDate: '2026-12-15',
+        endDate: '2026-12-17',
+        periodNote: '3-Day Summit (15–17 Dec 2026)'
+      },
+      {
+        eventId: 'EVT-2026-002',
+        eventName: 'Harbourfront Gala Dinner',
+        venue: 'Ocean Terminal',
+        startDate: '2026-12-19',
+        endDate: '',
+        periodNote: 'Single Evening Gala'
+      },
+      {
+        eventId: 'EVT-2026-003',
+        eventName: 'Asia FinTech Expo',
+        venue: 'AsiaWorld-Expo',
+        startDate: '2026-12-22',
+        endDate: '2026-12-24',
+        periodNote: '3-Day Trade Expo (22–24 Dec 2026)'
+      }
+    ];
+
+    let jobPosts = [
+      {
+        jobId: 'JOB-101',
+        eventId: 'EVT-2026-001',
+        post: 'Event Supervisor',
+        shift: '08:00-17:00',
+        defaultZone: 'North Lobby',
+        payDisplay: 'From HK$115/hr (DOE)',
+        quota: 2,
+        briefing: 'Lead registration & floor team. Formal black suit required.'
+      },
+      {
+        jobId: 'JOB-102',
+        eventId: 'EVT-2026-001',
+        post: 'Registration & VIP Check-In',
+        shift: '08:30-17:30',
+        defaultZone: 'Hall 1',
+        payDisplay: 'HK$90/hr',
+        quota: 10,
+        briefing: 'Badge scanning & VIP welcome desk. Smart business attire.'
+      },
+      {
+        jobId: 'JOB-103',
+        eventId: 'EVT-2026-002',
+        post: 'Gala Reception Hostess',
+        shift: '17:00-23:00',
+        defaultZone: 'VIP Pier Lounge',
+        payDisplay: 'HK$95/hr',
+        quota: 4,
+        briefing: 'Guest seating escort & champagne reception. Evening dress code provided.'
+      },
+      {
+        jobId: 'JOB-104',
+        eventId: 'EVT-2026-003',
+        post: 'Tech & AV Booth Support',
+        shift: '09:00-18:00',
+        defaultZone: 'Hall 5 Control Room',
+        payDisplay: 'HK$100/hr',
+        quota: 6,
+        briefing: 'Assist exhibitors with demo screens and badge readers.'
+      }
+    ];
+
+    let talents = [
+      {
+        staffId: 'STF-001',
+        name: 'Sarah WONG Wing Sze',
+        cc: '852',
+        wa: '91234567',
+        skills: 'Supervisor, VIP Check-In',
+        status: 'Active',
+        ratings: [4.8, 5.0],
+        rate: 120,
+        payMethod: 'Bank Transfer',
+        bank: 'HSBC (004)',
+        acc: '808-451920-838',
+        holder: 'WONG WING SZE SARAH'
+      },
+      {
+        staffId: 'STF-002',
+        name: 'Jackson CHAN Tai Man',
+        cc: '852',
+        wa: '98887777',
+        skills: 'Registration, Floor Support',
+        status: 'Active',
+        ratings: [4.6, 4.5],
+        rate: 90,
+        payMethod: 'FPS',
+        bank: 'Hang Seng (024)',
+        acc: '98887777',
+        holder: 'CHAN TAI MAN JACKSON'
+      },
+      {
+        staffId: 'STF-003',
+        name: 'Kevin LI Ka Shing',
+        cc: '86',
+        wa: '13800138000',
+        skills: 'Tech & AV Support',
+        status: 'Active',
+        ratings: [4.4],
+        rate: 100,
+        payMethod: 'Bank Transfer',
+        bank: 'BOC HK (012)',
+        acc: '012-884-1029384',
+        holder: 'LI KA SHING KEVIN'
+      },
+      {
+        staffId: 'STF-007',
+        name: 'Terry HO Chi Keung',
+        cc: '852',
+        wa: '97770007',
+        skills: 'Logistics',
+        status: 'Blacklist',
+        ratings: [2.1],
+        rate: 80,
+        payMethod: 'Bank Transfer',
+        bank: 'HSBC (004)',
+        acc: '—',
+        holder: ''
+      }
+    ];
+
+    let assignments = [
+      {
+        id: 'ASN-01',
+        eventId: 'EVT-2026-001',
+        jobId: 'JOB-101',
+        staffId: 'STF-001',
+        date: '2026-12-15',
+        shift: '08:00-17:00',
+        zone: 'North Lobby',
+        post: 'Event Supervisor',
+        agreedPay: 120,
+        status: 'Confirmed',
+        shiftRating: 5.0
+      },
+      {
+        id: 'ASN-02',
+        eventId: 'EVT-2026-001',
+        jobId: 'JOB-102',
+        staffId: 'STF-002',
+        date: '2026-12-15',
+        shift: '08:30-17:30',
+        zone: 'Hall 1',
+        post: 'Registration & VIP Check-In',
+        agreedPay: 90,
+        status: 'Confirmed',
+        shiftRating: 4.5
+      },
+      {
+        id: 'ASN-03',
+        eventId: 'EVT-2026-003',
+        jobId: 'JOB-104',
+        staffId: 'STF-003',
+        date: '2026-12-22',
+        shift: '09:00-18:00',
+        zone: 'Hall 5 Control Room',
+        post: 'Tech & AV Booth Support',
+        agreedPay: 100,
+        status: 'Pending',
+        shiftRating: ''
+      }
+    ];
+
+    let interviews = [
+      {
+        id: 'IV-01',
+        name: 'Chloe CHEUNG Mei Ling',
+        cc: '852',
+        wa: '92345678',
+        slot: '2026-12-14 · 10:30 - 10:45 (UTC+8)',
+        format: 'Video Call',
+        outcome: 'Pending'
+      }
+    ];
+
+    /* =========================================================
+       1B. GOOGLE SHEETS TWO-WAY SYNC BRIDGE
+    ========================================================= */
+    function formatCellDate(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val)) return val.toISOString().slice(0, 10);
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const parsed = new Date(s);
+      if (!isNaN(parsed) && s.includes('T')) return parsed.toISOString().slice(0, 10);
+      return s;
+    }
+
+    async function loadFromGoogleSheets() {
+      if (!SHEET_API_URL) return;
+      try {
+        showToast('Syncing with ExProJob_DB Google Sheet...');
+        const res = await fetch(SHEET_API_URL);
+        const json = await res.json();
+        if (!json || !json.ok || !json.data) return;
+
+        const d = json.data;
+        const hasAnyRows =
+          (d.talents && d.talents.length > 0) ||
+          (d.events && d.events.length > 0) ||
+          (d.jobPosts && d.jobPosts.length > 0) ||
+          (d.assignments && d.assignments.length > 0) ||
+          (d.interviews && d.interviews.length > 0);
+
+        if (!hasAnyRows) {
+          // First-time bootstrap: seed starter rows into empty ExProJob_DB tabs
+          await syncAllTablesToGoogleSheets();
+          showToast('Initialized ExProJob_DB Google Sheet with starter data.');
+          return;
+        }
+
+        if (Array.isArray(d.talents) && d.talents.length > 0) {
+          talents = d.talents.filter(r => r[0]).map(r => {
+            let parsedRatings = [];
+            try {
+              parsedRatings = r[6] ? JSON.parse(r[6]) : [];
+              if (!Array.isArray(parsedRatings)) parsedRatings = [];
+            } catch (_) { parsedRatings = []; }
+            return {
+              staffId: String(r[0] || ''),
+              name: String(r[1] || ''),
+              cc: String(r[2] || '852'),
+              wa: normalizeWhatsApp(r[3]),
+              skills: String(r[4] || ''),
+              status: String(r[5] || 'Active'),
+              ratings: parsedRatings,
+              rate: Number(r[7]) || 90,
+              payMethod: String(r[8] || 'Bank Transfer'),
+              bank: String(r[9] || ''),
+              acc: String(r[10] || ''),
+              holder: String(r[11] || '')
+            };
+          });
+        }
+
+        if (Array.isArray(d.events) && d.events.length > 0) {
+          events = d.events.filter(r => r[0]).map(r => ({
+            eventId: String(r[0] || ''),
+            eventName: String(r[1] || ''),
+            venue: String(r[2] || ''),
+            startDate: formatCellDate(r[3]),
+            endDate: formatCellDate(r[4]),
+            periodNote: String(r[5] || '')
+          }));
+        }
+
+        if (Array.isArray(d.jobPosts) && d.jobPosts.length > 0) {
+          jobPosts = d.jobPosts.filter(r => r[0]).map(r => ({
+            jobId: String(r[0] || ''),
+            eventId: String(r[1] || ''),
+            post: String(r[2] || ''),
+            shift: String(r[3] || ''),
+            defaultZone: String(r[4] || ''),
+            payDisplay: String(r[5] || ''),
+            quota: Number(r[6]) || 4,
+            briefing: String(r[7] || '')
+          }));
+        }
+
+        if (Array.isArray(d.assignments)) {
+          assignments = d.assignments.filter(r => r[0]).map(r => ({
+            id: String(r[0] || ''),
+            eventId: String(r[1] || ''),
+            jobId: String(r[2] || ''),
+            staffId: String(r[3] || ''),
+            date: formatCellDate(r[4]),
+            shift: String(r[5] || ''),
+            zone: String(r[6] || ''),
+            post: String(r[7] || ''),
+            agreedPay: Number(r[8]) || 90,
+            status: String(r[9] || 'Pending'),
+            shiftRating: r[10] !== '' && r[10] !== null && r[10] !== undefined ? Number(r[10]) : ''
+          }));
+        }
+
+        if (Array.isArray(d.interviews)) {
+          interviews = d.interviews.filter(r => r[0]).map(r => ({
+            id: String(r[0] || ''),
+            name: String(r[1] || ''),
+            cc: String(r[2] || '852'),
+            wa: normalizeWhatsApp(r[3]),
+            slot: String(r[4] || ''),
+            format: String(r[5] || 'Video Call'),
+            outcome: String(r[6] || 'Pending')
+          }));
+        }
+
+        renderJobBoard();
+        if (portalUnlocked.pm) initPmFiltersAndRender();
+        if (portalUnlocked.admin) {
+          renderMasterTalentTable();
+          renderInterviewsTable();
+          renderItSupportView();
+        }
+        showToast('✓ Synced live with ExProJob_DB');
+      } catch (err) {
+        console.warn('Google Sheets sync warning:', err);
+        showToast('Running in offline cache mode (check sheet permissions if needed).');
+      }
+    }
+
+    async function saveTableToSheet(tableKey) {
+      if (!SHEET_API_URL) return;
+      let rows = [];
+      if (tableKey === 'talents') {
+        rows = talents.map(t => [
+          t.staffId, t.name, t.cc, t.wa, t.skills, t.status,
+          JSON.stringify(t.ratings || []), t.rate, t.payMethod, t.bank, t.acc, t.holder
+        ]);
+      } else if (tableKey === 'events') {
+        rows = events.map(e => [e.eventId, e.eventName, e.venue, e.startDate, e.endDate || '', e.periodNote || '']);
+      } else if (tableKey === 'jobPosts') {
+        rows = jobPosts.map(j => [j.jobId, j.eventId, j.post, j.shift, j.defaultZone, j.payDisplay, j.quota, j.briefing || '']);
+      } else if (tableKey === 'assignments') {
+        rows = assignments.map(a => [
+          a.id, a.eventId, a.jobId || '', a.staffId, a.date, a.shift, a.zone, a.post, a.agreedPay, a.status, a.shiftRating === '' ? '' : a.shiftRating
+        ]);
+      } else if (tableKey === 'interviews') {
+        rows = interviews.map(iv => [iv.id, iv.name, iv.cc, iv.wa, iv.slot, iv.format, iv.outcome]);
+      }
+
+      try {
+        await fetch(SHEET_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'replaceAll', table: tableKey, rows })
+        });
+      } catch (err) {
+        console.error('Failed saving table:', tableKey, err);
+      }
+    }
+
+    async function syncAllTablesToGoogleSheets() {
+      await Promise.all([
+        saveTableToSheet('talents'),
+        saveTableToSheet('events'),
+        saveTableToSheet('jobPosts'),
+        saveTableToSheet('assignments'),
+        saveTableToSheet('interviews')
+      ]);
+    }
+
+    /* =========================================================
+       2. HELPER UTILITIES
+    ========================================================= */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeWhatsApp(raw) {
+      return String(raw || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+    }
+
+    function formatStandardName(eng, sur, giv) {
+      const cap = s => String(s || '').trim().split(/\s+/).map(w => w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '').join(' ');
+      return `${cap(eng)} ${String(sur || '').trim().toUpperCase()} ${cap(giv)}`.trim();
+    }
+
+    function getEventById(eventId) {
+      return events.find(e => e.eventId === eventId) || { eventId, eventName: eventId, venue: 'TBA', startDate: '', endDate: '', periodNote: '' };
+    }
+
+    function getTalentById(staffId) {
+      return talents.find(t => t.staffId === staffId);
+    }
+
+    function getTalentName(staffId) {
+      const t = getTalentById(staffId);
+      return t ? t.name : staffId;
+    }
+
+    function getAverageRating(t) {
+      if (!t || !t.ratings || t.ratings.length === 0) return null;
+      const sum = t.ratings.reduce((a, b) => a + b, 0);
+      return sum / t.ratings.length;
+    }
+
+    function recalculateTalentRatingAndBlock(t) {
+      const avg = getAverageRating(t);
+      if (avg !== null && avg < 2.5) {
+        t.status = 'Blacklist';
+        assignments.forEach(a => {
+          if (a.staffId === t.staffId && a.status !== 'Confirmed') {
+            a.status = 'Blocked';
+          }
+        });
+      }
+    }
+
+    function formatEventDateSpan(ev) {
+      if (!ev) return '';
+      if (ev.endDate && ev.endDate !== ev.startDate) {
+        return `${ev.startDate} to ${ev.endDate}`;
+      }
+      return ev.startDate;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function buildLocationOptionsHtml(selectedVal) {
+      const list = [...VENUE_LOCATIONS];
+      if (selectedVal && !list.includes(selectedVal)) list.unshift(selectedVal);
+      return list.map(loc => `<option value="${escapeHtml(loc)}" ${loc === selectedVal ? 'selected' : ''}>${escapeHtml(loc)}</option>`).join('') +
+        `<option value="__CUSTOM__">+ Custom Location...</option>`;
+    }
+
+    function handleCustomLocationSelect(selectEl, customInputId) {
+      const inputEl = document.getElementById(customInputId);
+      if (!inputEl) return;
+      if (selectEl.value === '__CUSTOM__') {
+        inputEl.classList.remove('hidden');
+        inputEl.focus();
+      } else {
+        inputEl.classList.add('hidden');
+      }
+    }
+
+    function parseShiftMinutes(shiftStr) {
+      const m = String(shiftStr || '').match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+      if (!m) return null;
+      const start = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+      let end = parseInt(m[3], 10) * 60 + parseInt(m[4], 10);
+      if (end <= start) end += 24 * 60;
+      return { start, end };
+    }
+
+    function findConfirmedConflict(staffId, date, shiftStr, excludeAssignmentId) {
+      const target = parseShiftMinutes(shiftStr);
+      return assignments.find(a => {
+        if (a.id === excludeAssignmentId) return false;
+        if (a.staffId !== staffId) return false;
+        if (a.status !== 'Confirmed') return false;
+        if (a.date !== date) return false;
+        const other = parseShiftMinutes(a.shift);
+        if (!target || !other) return true;
+        return target.start < other.end && other.start < target.end;
+      });
+    }
+
+    function showConflictModal(message, deletableRowId) {
+      document.getElementById('conflict-message').innerHTML = message;
+      pendingConflictDeleteId = deletableRowId || null;
+      const delBtn = document.getElementById('btn-delete-conflict-row');
+      delBtn.classList.toggle('hidden', !pendingConflictDeleteId);
+      document.getElementById('modal-conflict').classList.remove('hidden');
+    }
+
+    function deleteConflictingRow() {
+      if (!pendingConflictDeleteId) return;
+      assignments = assignments.filter(a => a.id !== pendingConflictDeleteId);
+      pendingConflictDeleteId = null;
+      closeModal('modal-conflict');
+      renderPmWorkspace();
+      saveTableToSheet('assignments');
+      showToast('Conflicting row removed.');
+    }
+
+    /* =========================================================
+       3. PORTAL NAVIGATION & PIN ACCESS
+    ========================================================= */
+    function requestPortal(role) {
+      if (portalUnlocked[role]) {
+        switchPortal(role);
+        return;
+      }
+      pendingTargetPortal = role;
+      const titles = { pm: 'Unlock PM Portal', admin: 'Unlock Admin / HR Portal' };
+      document.getElementById('pin-modal-title').textContent = titles[role] || 'Unlock Portal';
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      document.getElementById('modal-pin').classList.remove('hidden');
+      setTimeout(() => document.getElementById('pin-input').focus(), 50);
+    }
+
+    function submitPortalPin() {
+      const code = document.getElementById('pin-input').value.trim();
+      if (pendingTargetPortal && code === rolePins[pendingTargetPortal]) {
+        portalUnlocked[pendingTargetPortal] = true;
+        const badge = document.getElementById(`lock-badge-${pendingTargetPortal}`);
+        if (badge) badge.textContent = '🔓';
+        closeModal('modal-pin');
+        switchPortal(pendingTargetPortal);
+      } else {
+        document.getElementById('pin-error-msg').classList.remove('hidden');
+      }
+    }
+
+    function lockPortal(role) {
+      portalUnlocked[role] = false;
+      const badge = document.getElementById(`lock-badge-${role}`);
+      if (badge) badge.textContent = '🔒';
+      switchPortal('jobs');
+      showToast('Portal locked.');
+    }
+
+    function switchPortal(role) {
+      ['jobs', 'pm', 'admin'].forEach(p => {
+        document.getElementById(`portal-${p}`).classList.toggle('hidden', p !== role);
+        document.getElementById(`nav-${p}`).classList.toggle('active', p === role);
+      });
+      if (role === 'jobs') renderJobBoard();
+      if (role === 'pm') initPmFiltersAndRender();
+      if (role === 'admin') {
+        initPublishEventForm();
+        renderMasterTalentTable();
+        renderInterviewsTable();
+        renderItSupportView();
+      }
+    }
+
+    /* =========================================================
+       4. TALENT JOB BOARD (NO EVENT ID OR INTERNAL LOCATION SHOWN)
+    ========================================================= */
+    function renderJobBoard() {
+      const pillsEl = document.getElementById('job-event-pills');
+      pillsEl.innerHTML =
+        `<button class="pill ${currentJobEventFilter === 'ALL' ? 'active' : ''}" onclick="filterJobBoard('ALL')">All Events</button>` +
+        events.map(ev => `
+          <button class="pill ${currentJobEventFilter === ev.eventId ? 'active' : ''}" onclick="filterJobBoard('${ev.eventId}')">
+            ${escapeHtml(ev.eventName)}
+          </button>
+        `).join('');
+
+      const visiblePosts = jobPosts.filter(jp => currentJobEventFilter === 'ALL' || jp.eventId === currentJobEventFilter);
+      const gridEl = document.getElementById('job-cards-grid');
+
+      gridEl.innerHTML = visiblePosts.map(jp => {
+        const ev = getEventById(jp.eventId);
+        const dateLabel = formatEventDateSpan(ev);
+        return `
+          <article class="job-card">
+            <div>
+              <div class="job-card-meta">
+                <span class="badge badge-primary">Open Shift</span>
+                <span class="muted" style="font-weight:600;">${escapeHtml(dateLabel)}</span>
+              </div>
+              <h3 class="job-card-event">${escapeHtml(ev.eventName)}</h3>
+              <div class="job-card-post">${escapeHtml(jp.post)}</div>
+              <div class="job-detail-list">
+                <div>📍 <strong>Venue:</strong> ${escapeHtml(ev.venue)}</div>
+                <div>⏰ <strong>Shift:</strong> ${escapeHtml(jp.shift)} ${ev.periodNote ? `· <span class="muted">${escapeHtml(ev.periodNote)}</span>` : ''}</div>
+                <div>💰 <strong>Pay Rate:</strong> ${escapeHtml(jp.payDisplay)}</div>
+              </div>
+              ${jp.briefing ? `<div class="job-briefing">${escapeHtml(jp.briefing)}</div>` : ''}
+            </div>
+            <button type="button" class="btn btn-primary btn-block" onclick="openRegisterModal('${jp.jobId}')">Register Interest</button>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function filterJobBoard(eventId) {
+      currentJobEventFilter = eventId;
+      renderJobBoard();
+    }
+
+    function openRegisterModal(jobId) {
+      const jp = jobPosts.find(j => j.jobId === jobId);
+      const ev = getEventById(jp.eventId);
+      document.getElementById('reg-job-id').value = jobId;
+      document.getElementById('reg-title').textContent = `Register Interest — ${jp.post}`;
+      document.getElementById('reg-is-registered').value = 'yes';
+      document.getElementById('reg-wa').value = '';
+      document.getElementById('reg-note').value = '';
+      document.getElementById('reg-status-msg').innerHTML = '';
+
+      const daysWrap = document.getElementById('reg-days-wrap');
+      if (ev.endDate && ev.endDate !== ev.startDate) {
+        const dates = enumerateDates(ev.startDate, ev.endDate);
+        daysWrap.innerHTML = `
+          <label class="field-label">Select Available Event Day(s) *</label>
+          <div class="flex-gap">
+            ${dates.map(d => `
+              <label style="display:inline-flex;align-items:center;gap:5px;background:#f8fafc;border:1px solid #cbd5e1;padding:6px 10px;border-radius:8px;font-size:12.5px;cursor:pointer;">
+                <input type="checkbox" name="reg-day" value="${d}" checked style="width:auto;min-height:auto;" />
+                <span>${d}</span>
+              </label>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        daysWrap.innerHTML = `<input type="hidden" name="reg-day" value="${ev.startDate}" />`;
+      }
+
+      toggleRegistrationGate();
+      document.getElementById('modal-register').classList.remove('hidden');
+    }
+
+    function enumerateDates(startStr, endStr) {
+      const res = [];
+      const cur = new Date(startStr + 'T00:00:00');
+      const end = new Date(endStr + 'T00:00:00');
+      let guard = 0;
+      while (cur <= end && guard < 10) {
+        res.push(cur.toISOString().slice(0, 10));
+        cur.setDate(cur.getDate() + 1);
+        guard++;
+      }
+      return res.length ? res : [startStr];
+    }
+
+    function toggleRegistrationGate() {
+      const isReg = document.getElementById('reg-is-registered').value === 'yes';
+      document.getElementById('reg-existing-pane').classList.toggle('hidden', !isReg);
+      document.getElementById('reg-new-pane').classList.toggle('hidden', isReg);
+    }
+
+    function submitTalentInterest(e) {
+      e.preventDefault();
+      const cc = document.getElementById('reg-cc').value;
+      const wa = normalizeWhatsApp(document.getElementById('reg-wa').value);
+      const statusEl = document.getElementById('reg-status-msg');
+      const talent = talents.find(t => t.cc === cc && t.wa === wa);
+
+      if (!talent) {
+        statusEl.innerHTML = `<span style="color:var(--danger);font-weight:700;">No registered record found. Please select "No — I am a new applicant" to book an HR interview.</span>`;
+        return;
+      }
+
+      if (talent.status !== 'Active') {
+        statusEl.innerHTML = `<span style="color:var(--danger);font-weight:700;">No eligible shifts available — please contact HR.</span>`;
+        return;
+      }
+
+      const jp = jobPosts.find(j => j.jobId === document.getElementById('reg-job-id').value);
+      const checkedDays = Array.from(document.querySelectorAll('input[name="reg-day"]'))
+        .filter(el => el.type === 'hidden' || el.checked)
+        .map(el => el.value);
+
+      if (checkedDays.length === 0) {
+        statusEl.innerHTML = `<span style="color:var(--danger);font-weight:700;">Please select at least one event date.</span>`;
+        return;
+      }
+
+      for (const d of checkedDays) {
+        const conflict = findConfirmedConflict(talent.staffId, d, jp.shift, null);
+        if (conflict) {
+          const cEv = getEventById(conflict.eventId);
+          statusEl.innerHTML = `<span style="color:var(--danger);font-weight:700;">Schedule Conflict on ${d}: You are already confirmed for ${escapeHtml(cEv.eventName)} (${escapeHtml(conflict.post)}, ${escapeHtml(conflict.shift)}).</span>`;
+          return;
+        }
+      }
+
+      checkedDays.forEach(d => {
+        assignments.push({
+          id: 'ASN-' + String(Date.now()).slice(-4) + '-' + Math.floor(Math.random() * 90 + 10),
+          eventId: jp.eventId,
+          jobId: jp.jobId,
+          staffId: talent.staffId,
+          date: d,
+          shift: jp.shift,
+          zone: jp.defaultZone || 'North Lobby',
+          post: jp.post,
+          agreedPay: talent.rate || 90,
+          status: 'Pending',
+          shiftRating: ''
+        });
+      });
+
+      statusEl.innerHTML = `<span style="color:var(--success);font-weight:700;">✓ Interest submitted for ${escapeHtml(talent.name)} (${checkedDays.length} day${checkedDays.length > 1 ? 's' : ''})!</span>`;
+      saveTableToSheet('assignments');
+      setTimeout(() => closeModal('modal-register'), 1100);
+    }
+
+    function openInterviewModal() {
+      document.getElementById('modal-interview').classList.remove('hidden');
+    }
+
+    function submitNewInterview(e) {
+      e.preventDefault();
+      const name = formatStandardName(
+        document.getElementById('iv-eng').value,
+        document.getElementById('iv-sur').value,
+        document.getElementById('iv-giv').value
+      );
+      interviews.unshift({
+        id: 'IV-' + (interviews.length + 1),
+        name,
+        cc: document.getElementById('iv-cc').value,
+        wa: normalizeWhatsApp(document.getElementById('iv-wa').value),
+        slot: document.getElementById('iv-slot').value,
+        format: 'Video Call',
+        outcome: 'Pending'
+      });
+      saveTableToSheet('interviews');
+      closeModal('modal-interview');
+      showToast('15-min interview booked (HKT / UTC+8). HR will confirm format.');
+    }
+
+    /* =========================================================
+       5. PM PORTAL: QUOTAS, ASSIGNMENT PULL-DOWNS & FINAL ROSTER
+    ========================================================= */
+    function switchPmSubtab(tab) {
+      document.getElementById('pm-subtab-assign').classList.toggle('hidden', tab !== 'assign');
+      document.getElementById('pm-subtab-roster').classList.toggle('hidden', tab !== 'roster');
+      document.getElementById('pm-tab-btn-assign').classList.toggle('active', tab === 'assign');
+      document.getElementById('pm-tab-btn-roster').classList.toggle('active', tab === 'roster');
+      if (tab === 'roster') renderFinalRoster();
+    }
+
+    function initPmFiltersAndRender() {
+      const evSel = document.getElementById('pm-filter-event');
+      const prevEv = evSel.value || 'ALL';
+      evSel.innerHTML = `<option value="ALL">All Active Events</option>` +
+        events.map(e => `<option value="${e.eventId}">${escapeHtml(e.eventName)} (${e.eventId})</option>`).join('');
+      evSel.value = prevEv;
+
+      const talSel = document.getElementById('pm-filter-talent');
+      const prevTal = talSel.value || 'ALL';
+      talSel.innerHTML = `<option value="ALL">All Talent (Full Roster)</option>` +
+        talents.map(t => `<option value="${t.staffId}">${t.staffId} · ${escapeHtml(t.name)}</option>`).join('');
+      talSel.value = prevTal;
+
+      renderPmWorkspace();
+    }
+
+    function renderPmWorkspace() {
+      renderPmQuotaCards();
+      renderPmAssignmentTable();
+      renderFinalRoster();
+    }
+
+    function renderPmQuotaCards() {
+      const evFilter = document.getElementById('pm-filter-event').value || 'ALL';
+      const relevantJobs = jobPosts.filter(j => evFilter === 'ALL' || j.eventId === evFilter);
+      const container = document.getElementById('pm-quota-cards');
+
+      container.innerHTML = relevantJobs.map(jp => {
+        const ev = getEventById(jp.eventId);
+        const confirmedCount = assignments.filter(a =>
+          a.eventId === jp.eventId &&
+          a.post === jp.post &&
+          a.status === 'Confirmed' &&
+          (getTalentById(a.staffId)?.status === 'Active')
+        ).length;
+        const remaining = jp.quota - confirmedCount;
+        let badgeHtml = `<span class="badge badge-success">Open (${remaining} left)</span>`;
+        if (remaining === 0) badgeHtml = `<span class="badge badge-primary">FULL (${confirmedCount}/${jp.quota})</span>`;
+        if (remaining < 0) badgeHtml = `<span class="badge badge-danger">OVER CAP (${confirmedCount}/${jp.quota})</span>`;
+
+        return `
+          <div class="card" style="padding:14px;margin-bottom:0;">
+            <div class="flex-between" style="margin-bottom:6px;">
+              <span class="muted" style="font-weight:700;">${escapeHtml(ev.eventName)}</span>
+              ${badgeHtml}
+            </div>
+            <div style="font-weight:800;font-size:14.5px;margin-bottom:6px;">${escapeHtml(jp.post)}</div>
+            <div class="flex-between">
+              <span class="muted">Confirmed: <strong>${confirmedCount}</strong> / Target:</span>
+              <input type="number" min="1" value="${jp.quota}" onchange="updateJobPostQuota('${jp.jobId}', this.value)"
+                     style="width:72px;min-height:30px;padding:4px 8px;text-align:center;" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateJobPostQuota(jobId, newVal) {
+      const jp = jobPosts.find(j => j.jobId === jobId);
+      if (jp) {
+        jp.quota = Math.max(1, parseInt(newVal, 10) || 1);
+        renderPmQuotaCards();
+        saveTableToSheet('jobPosts');
+      }
+    }
+
+    function renderPmAssignmentTable() {
+      const evFilter = document.getElementById('pm-filter-event').value || 'ALL';
+      const talFilter = document.getElementById('pm-filter-talent').value || 'ALL';
+      const stFilter = document.getElementById('pm-filter-status').value || 'ALL';
+      const sortBy = document.getElementById('pm-sort-by').value || 'talent';
+
+      let rows = assignments.filter(a => {
+        if (evFilter !== 'ALL' && a.eventId !== evFilter) return false;
+        if (talFilter !== 'ALL' && a.staffId !== talFilter) return false;
+        if (stFilter !== 'ALL' && a.status !== stFilter) return false;
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        if (sortBy === 'talent') {
+          const cmp = getTalentName(a.staffId).localeCompare(getTalentName(b.staffId));
+          return cmp !== 0 ? cmp : a.date.localeCompare(b.date) || a.shift.localeCompare(b.shift);
+        }
+        if (sortBy === 'event') {
+          return a.eventId.localeCompare(b.eventId) || a.date.localeCompare(b.date);
+        }
+        return a.date.localeCompare(b.date) || a.shift.localeCompare(b.shift);
+      });
+
+      const tbody = document.getElementById('pm-assignment-tbody');
+      tbody.innerHTML = rows.map(a => {
+        const ev = getEventById(a.eventId);
+        const t = getTalentById(a.staffId) || { name: 'Unknown', status: 'Inactive', ratings: [] };
+        const avg = getAverageRating(t);
+        const isEligible = t.status === 'Active';
+        const eventPosts = jobPosts.filter(j => j.eventId === a.eventId);
+        const postOptions = [...new Set([a.post, ...eventPosts.map(j => j.post)])];
+        const matchingJob = eventPosts.find(j => j.post === a.post) || eventPosts[0];
+        const publicPay = matchingJob ? matchingJob.payDisplay : '—';
+        const isHighlighted = a.id === highlightedAssignmentId;
+
+        return `
+          <tr id="row-${a.id}" class="${isHighlighted ? 'row-highlight' : ''} ${!isEligible ? 'row-blocked' : ''}">
+            <td>
+              <strong>${escapeHtml(ev.eventName)}</strong>
+              <div class="muted">${escapeHtml(ev.venue)}</div>
+            </td>
+            <td>
+              <div style="font-weight:700;">${escapeHtml(t.name)}</div>
+              <div class="flex-gap" style="margin-top:3px;">
+                <span class="mono muted">${escapeHtml(a.staffId)}</span>
+                <span class="badge ${isEligible ? 'badge-success' : 'badge-danger'}">${escapeHtml(t.status)}</span>
+                ${avg !== null ? `<span class="badge badge-neutral">${avg.toFixed(1)} ★</span>` : `<span class="badge badge-neutral">New</span>`}
+                ${isHighlighted ? `<span class="badge badge-indigo">NEW</span>` : ''}
+              </div>
+            </td>
+            <td>
+              <input type="date" value="${escapeHtml(a.date)}" onchange="updateAssignmentField('${a.id}', 'date', this.value)" style="min-width:142px;margin-bottom:5px;" />
+              <input type="text" value="${escapeHtml(a.shift)}" onchange="updateAssignmentField('${a.id}', 'shift', this.value)" style="min-width:125px;" class="mono" />
+            </td>
+            <td>
+              <select class="pm-select-location" onchange="handleTableLocationChange('${a.id}', this)">
+                ${buildLocationOptionsHtml(a.zone)}
+              </select>
+            </td>
+            <td>
+              <select class="pm-select-post" onchange="updateAssignmentField('${a.id}', 'post', this.value)">
+                ${postOptions.map(p => `<option value="${escapeHtml(p)}" ${p === a.post ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('')}
+              </select>
+            </td>
+            <td>
+              <div class="muted" style="margin-bottom:4px;">Pub: ${escapeHtml(publicPay)}</div>
+              <div class="flex-gap">
+                <span class="muted">HK$</span>
+                <input type="number" value="${a.agreedPay}" onchange="updateAssignmentField('${a.id}', 'agreedPay', Number(this.value))" style="width:78px;" />
+              </div>
+            </td>
+            <td>
+              <select class="pm-select-status status-${escapeHtml(a.status)}" onchange="updateAssignmentStatus('${a.id}', this.value)" ${!isEligible ? 'disabled' : ''}>
+                <option value="Pending" ${a.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                <option value="Confirmed" ${a.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                <option value="Standby" ${a.status === 'Standby' ? 'selected' : ''}>Standby</option>
+                <option value="Draft" ${a.status === 'Draft' ? 'selected' : ''}>Draft</option>
+                ${a.status === 'Blocked' ? '<option value="Blocked" selected>Blocked</option>' : ''}
+              </select>
+            </td>
+            <td>
+              <select onchange="rateAssignmentShift('${a.id}', this.value)" style="min-width:118px;">
+                <option value="">Rate...</option>
+                <option value="5" ${a.shiftRating == 5 ? 'selected' : ''}>5.0 ★</option>
+                <option value="4.5" ${a.shiftRating == 4.5 ? 'selected' : ''}>4.5 ★</option>
+                <option value="4" ${a.shiftRating == 4 ? 'selected' : ''}>4.0 ★</option>
+                <option value="3" ${a.shiftRating == 3 ? 'selected' : ''}>3.0 ★</option>
+                <option value="2" ${a.shiftRating == 2 ? 'selected' : ''}>2.0 ★ (Block)</option>
+              </select>
+            </td>
+            <td>
+              <div class="flex-gap">
+                <button type="button" class="btn btn-success btn-xs" onclick="updateAssignmentStatus('${a.id}', 'Confirmed')" ${!isEligible ? 'disabled' : ''}>Confirm</button>
+                <button type="button" class="btn btn-xs" onclick="duplicateAssignmentDay('${a.id}')">+ Day</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleTableLocationChange(assignmentId, selectEl) {
+      if (selectEl.value === '__CUSTOM__') {
+        const custom = window.prompt('Enter custom venue location / zone:');
+        if (custom && custom.trim()) {
+          updateAssignmentField(assignmentId, 'zone', custom.trim());
+        }
+        renderPmAssignmentTable();
+      } else {
+        updateAssignmentField(assignmentId, 'zone', selectEl.value);
+      }
+    }
+
+    function updateAssignmentField(id, field, value) {
+      const a = assignments.find(x => x.id === id);
+      if (!a) return;
+      const oldVal = a[field];
+      a[field] = value;
+
+      if ((field === 'date' || field === 'shift') && a.status === 'Confirmed') {
+        const conflict = findConfirmedConflict(a.staffId, a.date, a.shift, a.id);
+        if (conflict) {
+          a[field] = oldVal;
+          const cEv = getEventById(conflict.eventId);
+          showConflictModal(
+            `<strong>${escapeHtml(getTalentName(a.staffId))}</strong> already has a confirmed shift on <strong>${escapeHtml(conflict.date)}</strong> (${escapeHtml(conflict.shift)}) for <strong>${escapeHtml(cEv.eventName)}</strong> — ${escapeHtml(conflict.post)}.`,
+            a.id
+          );
+          renderPmWorkspace();
+          return;
+        }
+      }
+      renderPmWorkspace();
+      saveTableToSheet('assignments');
+    }
+
+    function updateAssignmentStatus(id, newStatus) {
+      const a = assignments.find(x => x.id === id);
+      if (!a) return;
+      const t = getTalentById(a.staffId);
+      if (!t || t.status !== 'Active') {
+        showToast('Cannot confirm non-Active or Blacklisted talent.');
+        renderPmWorkspace();
+        return;
+      }
+
+      if (newStatus === 'Confirmed') {
+        const conflict = findConfirmedConflict(a.staffId, a.date, a.shift, a.id);
+        if (conflict) {
+          const cEv = getEventById(conflict.eventId);
+          showConflictModal(
+            `Cannot confirm <strong>${escapeHtml(t.name)}</strong>: overlapping shift on <strong>${escapeHtml(conflict.date)}</strong> (${escapeHtml(conflict.shift)}) at <strong>${escapeHtml(cEv.eventName)}</strong> (${escapeHtml(conflict.post)}).`,
+            a.id
+          );
+          renderPmWorkspace();
+          return;
+        }
+      }
+
+      a.status = newStatus;
+      highlightedAssignmentId = null;
+      renderPmWorkspace();
+      saveTableToSheet('assignments');
+      if (newStatus === 'Confirmed') {
+        showToast(`Confirmed ${t.name} (${a.post}) — Final Roster updated.`);
+      }
+    }
+
+    function duplicateAssignmentDay(sourceId) {
+      const src = assignments.find(x => x.id === sourceId);
+      if (!src) return;
+      const nextDateObj = new Date(src.date + 'T00:00:00');
+      nextDateObj.setDate(nextDateObj.getDate() + 1);
+      const nextDate = nextDateObj.toISOString().slice(0, 10);
+
+      const newId = 'ASN-' + String(Date.now()).slice(-5);
+      assignments.push({
+        ...src,
+        id: newId,
+        date: nextDate,
+        status: 'Draft',
+        shiftRating: ''
+      });
+
+      document.getElementById('pm-filter-status').value = 'ALL';
+      highlightedAssignmentId = newId;
+      renderPmWorkspace();
+      saveTableToSheet('assignments');
+      showToast(`Added extra shift row (${nextDate}) in Draft status.`);
+      setTimeout(() => {
+        const rowEl = document.getElementById(`row-${newId}`);
+        if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    }
+
+    function rateAssignmentShift(id, scoreStr) {
+      if (!scoreStr) return;
+      const a = assignments.find(x => x.id === id);
+      const t = getTalentById(a.staffId);
+      const score = parseFloat(scoreStr);
+      a.shiftRating = score;
+      if (t) {
+        t.ratings.push(score);
+        recalculateTalentRatingAndBlock(t);
+        if (t.status === 'Blacklist') {
+          showToast(`⚠ ${t.name} average dropped below 2.5 — status automatically set to Blacklist.`);
+        } else {
+          showToast(`Logged ${score.toFixed(1)} ★ rating for ${t.name}.`);
+        }
+      }
+      renderPmWorkspace();
+      saveTableToSheet('assignments');
+      saveTableToSheet('talents');
+    }
+
+    /* =========================================================
+       6. CONFIRMED FINAL ROSTER & CSV EXPORT
+    ========================================================= */
+    function getConfirmedRosterRows() {
+      const evFilter = document.getElementById('pm-filter-event')?.value || 'ALL';
+      const talFilter = document.getElementById('pm-filter-talent')?.value || 'ALL';
+      const sortBy = document.getElementById('pm-sort-by')?.value || 'talent';
+
+      const rows = assignments.filter(a => {
+        if (a.status !== 'Confirmed') return false;
+        const t = getTalentById(a.staffId);
+        if (!t || t.status !== 'Active') return false;
+        if (evFilter !== 'ALL' && a.eventId !== evFilter) return false;
+        if (talFilter !== 'ALL' && a.staffId !== talFilter) return false;
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        if (sortBy === 'talent') {
+          return getTalentName(a.staffId).localeCompare(getTalentName(b.staffId)) || a.date.localeCompare(b.date);
+        }
+        return a.date.localeCompare(b.date) || a.shift.localeCompare(b.shift);
+      });
+      return rows;
+    }
+
+    function renderFinalRoster() {
+      const rows = getConfirmedRosterRows();
+      document.getElementById('final-roster-count').textContent = rows.length;
+      document.getElementById('final-roster-tbody').innerHTML = rows.map(a => {
+        const ev = getEventById(a.eventId);
+        const t = getTalentById(a.staffId) || {};
+        const shiftUid = `${a.date}_${a.staffId}_${a.shift}`;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(ev.eventName)}</strong></td>
+            <td class="mono">${escapeHtml(shiftUid)}</td>
+            <td class="mono"><strong>${escapeHtml(a.staffId)}</strong></td>
+            <td><strong>${escapeHtml(t.name || '')}</strong></td>
+            <td class="mono">+${escapeHtml(t.cc || '')} ${escapeHtml(t.wa || '')}</td>
+            <td class="mono">${escapeHtml(a.date)}</td>
+            <td class="mono">${escapeHtml(a.shift)}</td>
+            <td>${escapeHtml(a.zone)}</td>
+            <td><strong>${escapeHtml(a.post)}</strong></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportFinalRosterCsv() {
+      const rows = getConfirmedRosterRows();
+      const header = ['Event', 'ShiftUID', 'StaffID', 'Name', 'WhatsApp', 'Date', 'Shift', 'Location', 'Post'];
+      const lines = [header.join(',')].concat(rows.map(a => {
+        const ev = getEventById(a.eventId);
+        const t = getTalentById(a.staffId) || {};
+        const vals = [
+          ev.eventName,
+          `${a.date}_${a.staffId}_${a.shift}`,
+          a.staffId,
+          t.name || '',
+          `+${t.cc || ''}${t.wa || ''}`,
+          a.date,
+          a.shift,
+          a.zone,
+          a.post
+        ];
+        return vals.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      }));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'ExProJob_Final_Roster.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function openAddShiftModal() {
+      const evSel = document.getElementById('add-shift-event');
+      evSel.innerHTML = events.map(e => `<option value="${e.eventId}">${escapeHtml(e.eventName)}</option>`).join('');
+      const talSel = document.getElementById('add-shift-talent');
+      talSel.innerHTML = talents.filter(t => t.status === 'Active')
+        .map(t => `<option value="${t.staffId}">${t.staffId} · ${escapeHtml(t.name)}</option>`).join('');
+      document.getElementById('add-shift-zone').innerHTML = buildLocationOptionsHtml('North Lobby');
+      populateAddShiftPosts();
+      document.getElementById('modal-add-shift').classList.remove('hidden');
+    }
+
+    function populateAddShiftPosts() {
+      const evId = document.getElementById('add-shift-event').value;
+      const ev = getEventById(evId);
+      if (ev && ev.startDate) document.getElementById('add-shift-date').value = ev.startDate;
+      const posts = jobPosts.filter(j => j.eventId === evId);
+      const postSel = document.getElementById('add-shift-post');
+      postSel.innerHTML = posts.map(p => `<option value="${escapeHtml(p.post)}" data-shift="${escapeHtml(p.shift)}" data-zone="${escapeHtml(p.defaultZone)}">${escapeHtml(p.post)}</option>`).join('');
+      syncAddShiftDefaults();
+    }
+
+    function syncAddShiftDefaults() {
+      const postSel = document.getElementById('add-shift-post');
+      const opt = postSel.options[postSel.selectedIndex];
+      if (!opt) return;
+      if (opt.dataset.shift) document.getElementById('add-shift-hours').value = opt.dataset.shift;
+      if (opt.dataset.zone) document.getElementById('add-shift-zone').innerHTML = buildLocationOptionsHtml(opt.dataset.zone);
+    }
+
+    function submitAddShiftRow(e) {
+      e.preventDefault();
+      const evId = document.getElementById('add-shift-event').value;
+      const staffId = document.getElementById('add-shift-talent').value;
+      const date = document.getElementById('add-shift-date').value;
+      const shift = document.getElementById('add-shift-hours').value.trim();
+      const post = document.getElementById('add-shift-post').value;
+      const zoneSel = document.getElementById('add-shift-zone');
+      const zone = zoneSel.value === '__CUSTOM__'
+        ? (document.getElementById('add-shift-zone-custom').value.trim() || 'North Lobby')
+        : zoneSel.value;
+      const t = getTalentById(staffId);
+
+      const conflict = findConfirmedConflict(staffId, date, shift, null);
+      if (conflict) {
+        const cEv = getEventById(conflict.eventId);
+        showConflictModal(
+          `<strong>${escapeHtml(t.name)}</strong> already has a confirmed shift on <strong>${escapeHtml(conflict.date)}</strong> (${escapeHtml(conflict.shift)}) at <strong>${escapeHtml(cEv.eventName)}</strong>.`,
+          null
+        );
+        return;
+      }
+
+      const newId = 'ASN-' + String(Date.now()).slice(-5);
+      assignments.push({
+        id: newId,
+        eventId: evId,
+        jobId: '',
+        staffId,
+        date,
+        shift,
+        zone,
+        post,
+        agreedPay: t ? t.rate : 90,
+        status: 'Draft',
+        shiftRating: ''
+      });
+
+      closeModal('modal-add-shift');
+      highlightedAssignmentId = newId;
+      renderPmWorkspace();
+      saveTableToSheet('assignments');
+      showToast('Added shift row to PM Assignment table.');
+    }
+
+    /* =========================================================
+       7. ADMIN / HR PORTAL (PUBLISH, MASTER.TALENT, INTERVIEWS, IT)
+    ========================================================= */
+    function switchAdminSubtab(tab) {
+      ['publish', 'talent', 'interviews', 'it'].forEach(t => {
+        document.getElementById(`adm-subtab-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`adm-tab-btn-${t}`).classList.toggle('active', t === tab);
+      });
+      if (tab === 'publish') initPublishEventForm();
+      if (tab === 'talent') renderMasterTalentTable();
+      if (tab === 'interviews') renderInterviewsTable();
+      if (tab === 'it') renderItSupportView();
+    }
+
+    let eventPublishMode = 'new';
+
+    function generateNextEventId() {
+      const nums = events.map(e => parseInt(e.eventId.replace(/\D/g, '').slice(-3), 10) || 0);
+      const next = (nums.length ? Math.max(...nums) : 0) + 1;
+      return `EVT-2026-${String(next).padStart(3, '0')}`;
+    }
+
+    function initPublishEventForm() {
+      document.getElementById('ev-form-zone-select').innerHTML = buildLocationOptionsHtml('North Lobby');
+      setEventFormMode(eventPublishMode);
+    }
+
+    function setEventFormMode(mode) {
+      eventPublishMode = mode;
+      const isNew = mode === 'new';
+      document.getElementById('btn-mode-new-ev').className = isNew ? 'btn btn-primary btn-sm' : 'btn btn-sm';
+      document.getElementById('btn-mode-existing-ev').className = !isNew ? 'btn btn-primary btn-sm' : 'btn btn-sm';
+      document.getElementById('ev-name-new-wrap').classList.toggle('hidden', !isNew);
+      document.getElementById('ev-name-existing-wrap').classList.toggle('hidden', isNew);
+      document.getElementById('ev-form-name').required = isNew;
+
+      if (isNew) {
+        document.getElementById('ev-form-id').value = generateNextEventId();
+        document.getElementById('ev-form-name').value = '';
+        document.getElementById('ev-form-venue').value = '';
+        document.getElementById('ev-form-end').value = '';
+        document.getElementById('ev-form-period-note').value = '';
+      } else {
+        const sel = document.getElementById('ev-form-existing-select');
+        sel.innerHTML = events.map(e => `<option value="${e.eventId}">${escapeHtml(e.eventName)} (${e.eventId})</option>`).join('');
+        populateExistingEventFields();
+      }
+    }
+
+    function populateExistingEventFields() {
+      const evId = document.getElementById('ev-form-existing-select').value;
+      const ev = getEventById(evId);
+      if (!ev) return;
+      document.getElementById('ev-form-id').value = ev.eventId;
+      document.getElementById('ev-form-venue').value = ev.venue;
+      document.getElementById('ev-form-start').value = ev.startDate;
+      document.getElementById('ev-form-end').value = ev.endDate || '';
+      document.getElementById('ev-form-period-note').value = ev.periodNote || '';
+    }
+
+    function handlePublishEvent(e) {
+      e.preventDefault();
+      const evId = document.getElementById('ev-form-id').value;
+      const venue = document.getElementById('ev-form-venue').value.trim();
+      const startDate = document.getElementById('ev-form-start').value;
+      const endDate = document.getElementById('ev-form-end').value;
+      const periodNote = document.getElementById('ev-form-period-note').value.trim();
+
+      if (eventPublishMode === 'new') {
+        const eventName = document.getElementById('ev-form-name').value.trim();
+        events.unshift({ eventId: evId, eventName, venue, startDate, endDate, periodNote });
+      }
+
+      const zoneSel = document.getElementById('ev-form-zone-select');
+      const zone = zoneSel.value === '__CUSTOM__'
+        ? (document.getElementById('ev-form-zone-custom').value.trim() || 'North Lobby')
+        : zoneSel.value;
+
+      jobPosts.unshift({
+        jobId: 'JOB-' + String(Date.now()).slice(-4),
+        eventId: evId,
+        post: document.getElementById('ev-form-post').value.trim(),
+        shift: document.getElementById('ev-form-shift').value.trim(),
+        defaultZone: zone,
+        payDisplay: document.getElementById('ev-form-pay').value.trim(),
+        quota: parseInt(document.getElementById('ev-form-quota').value, 10) || 4,
+        briefing: document.getElementById('ev-form-briefing').value.trim()
+      });
+
+      saveTableToSheet('events');
+      saveTableToSheet('jobPosts');
+      showToast('Published opening to Job Board!');
+      switchPortal('jobs');
+    }
+
+    /* Master.Talent Directory */
+    function generateNextStaffId() {
+      const nums = talents.map(t => parseInt(t.staffId.replace(/\D/g, ''), 10) || 0);
+      const next = (nums.length ? Math.max(...nums) : 0) + 1;
+      return `STF-${String(next).padStart(3, '0')}`;
+    }
+
+    function resetMasterTalentForm() {
+      document.getElementById('mt-form').reset();
+      document.getElementById('mt-edit-staffid').value = '';
+      document.getElementById('mt-staffid').value = generateNextStaffId();
+      document.getElementById('mt-form-heading').textContent = 'Add / Edit Master.Talent Record';
+    }
+
+    function editMasterTalent(staffId) {
+      const t = getTalentById(staffId);
+      if (!t) return;
+      const parts = t.name.split(' ');
+      document.getElementById('mt-edit-staffid').value = t.staffId;
+      document.getElementById('mt-staffid').value = t.staffId;
+      document.getElementById('mt-eng').value = parts[0] || '';
+      document.getElementById('mt-sur').value = parts[1] || '';
+      document.getElementById('mt-giv').value = parts.slice(2).join(' ');
+      document.getElementById('mt-cc').value = t.cc;
+      document.getElementById('mt-wa').value = t.wa;
+      document.getElementById('mt-skills').value = t.skills || '';
+      document.getElementById('mt-status').value = t.status;
+      document.getElementById('mt-pay-method').value = t.payMethod || 'Bank Transfer';
+      document.getElementById('mt-bank').value = t.bank || '';
+      document.getElementById('mt-acc').value = t.acc || '';
+      document.getElementById('mt-holder').value = t.holder || '';
+      document.getElementById('mt-form-heading').textContent = `Editing ${t.staffId} — ${t.name}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function saveMasterTalent(e) {
+      e.preventDefault();
+      const editId = document.getElementById('mt-edit-staffid').value;
+      const name = formatStandardName(
+        document.getElementById('mt-eng').value,
+        document.getElementById('mt-sur').value,
+        document.getElementById('mt-giv').value
+      );
+      const record = {
+        staffId: editId || generateNextStaffId(),
+        name,
+        cc: document.getElementById('mt-cc').value,
+        wa: normalizeWhatsApp(document.getElementById('mt-wa').value),
+        skills: document.getElementById('mt-skills').value.trim(),
+        status: document.getElementById('mt-status').value,
+        ratings: [],
+        rate: 90,
+        payMethod: document.getElementById('mt-pay-method').value,
+        bank: document.getElementById('mt-bank').value.trim(),
+        acc: document.getElementById('mt-acc').value.trim(),
+        holder: document.getElementById('mt-holder').value.trim().toUpperCase()
+      };
+
+      if (editId) {
+        const idx = talents.findIndex(t => t.staffId === editId);
+        record.ratings = talents[idx].ratings;
+        record.rate = talents[idx].rate;
+        talents[idx] = record;
+      } else {
+        talents.unshift(record);
+      }
+      resetMasterTalentForm();
+      renderMasterTalentTable();
+      saveTableToSheet('talents');
+      showToast(`Saved ${record.staffId} (${record.name}).`);
+    }
+
+    function renderMasterTalentTable() {
+      if (!document.getElementById('mt-staffid').value) {
+        document.getElementById('mt-staffid').value = generateNextStaffId();
+      }
+      const stFilter = document.getElementById('mt-filter-status').value || 'ALL';
+      const q = (document.getElementById('mt-search').value || '').toLowerCase().trim();
+
+      const filtered = talents.filter(t => {
+        if (stFilter !== 'ALL' && t.status !== stFilter) return false;
+        if (q && !`${t.staffId} ${t.name} ${t.cc}${t.wa} ${t.skills}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('mt-total-count').textContent = filtered.length;
+      document.getElementById('mt-tbody').innerHTML = filtered.map(t => {
+        const avg = getAverageRating(t);
+        const stBadge = t.status === 'Active' ? 'badge-success' : (t.status === 'Blacklist' ? 'badge-danger' : 'badge-warning');
+        return `
+          <tr>
+            <td class="mono"><strong>${escapeHtml(t.staffId)}</strong></td>
+            <td><strong>${escapeHtml(t.name)}</strong><div class="muted">${escapeHtml(t.skills || 'General')}</div></td>
+            <td class="mono">+${escapeHtml(t.cc)} ${escapeHtml(t.wa)}</td>
+            <td><span class="badge ${stBadge}">${escapeHtml(t.status)}</span></td>
+            <td>${avg !== null ? `${avg.toFixed(1)} ★ (${t.ratings.length})` : 'New'}</td>
+            <td>
+              <strong>${escapeHtml(t.bank || '—')}</strong>
+              <div class="muted mono">${escapeHtml(t.payMethod || '')} ${t.acc ? '· ' + escapeHtml(t.acc) : ''}</div>
+            </td>
+            <td><button type="button" class="btn btn-xs" onclick="editMasterTalent('${t.staffId}')">Edit</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function downloadMasterTalentTemplate() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library unavailable offline.');
+        return;
+      }
+      const sample = [{
+        StaffID: 'STF-008',
+        English_Name: 'Chloe',
+        SURNAME: 'CHEUNG',
+        Given_Names: 'Mei Ling',
+        Country_Code: '852',
+        WhatsApp_No: '92345678',
+        Skills: 'Hostess, VIP Check-In',
+        Status: 'Active',
+        Payment_Method: 'Bank Transfer',
+        Bank: 'HSBC (004)',
+        Account_No: '808-998877-838',
+        Account_Holder: 'CHEUNG MEI LING CHLOE'
+      }];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Master.Talent');
+      XLSX.writeFile(wb, 'ExProJob_Master_Talent_Template.xlsx');
+    }
+
+    function importMasterTalentFile(e) {
+      const file = e.target.files[0];
+      if (!file || typeof XLSX === 'undefined') return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        const wb = XLSX.read(evt.target.result, { type: 'binary' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        rows.forEach(r => {
+          const name = formatStandardName(r.English_Name, r.SURNAME, r.Given_Names);
+          const cc = String(r.Country_Code || '852');
+          const wa = normalizeWhatsApp(r.WhatsApp_No);
+          const existing = talents.find(t => t.staffId === r.StaffID || (t.cc === cc && t.wa === wa));
+          const obj = {
+            staffId: existing ? existing.staffId : (r.StaffID || generateNextStaffId()),
+            name,
+            cc,
+            wa,
+            skills: r.Skills || '',
+            status: ['Active', 'Inactive', 'Withdrawal', 'Blacklist'].includes(r.Status) ? r.Status : 'Active',
+            ratings: existing ? existing.ratings : [],
+            rate: existing ? existing.rate : 90,
+            payMethod: r.Payment_Method || 'Bank Transfer',
+            bank: r.Bank || '',
+            acc: String(r.Account_No || ''),
+            holder: String(r.Account_Holder || '').toUpperCase()
+          };
+          if (existing) Object.assign(existing, obj);
+          else talents.unshift(obj);
+        });
+        renderMasterTalentTable();
+        saveTableToSheet('talents');
+        showToast(`Imported ${rows.length} talent record(s).`);
+      };
+      reader.readAsBinaryString(file);
+    }
+
+    /* Interview Queue */
+    function renderInterviewsTable() {
+      document.getElementById('interview-tbody').innerHTML = interviews.map(iv => `
+        <tr>
+          <td><strong>${escapeHtml(iv.name)}</strong></td>
+          <td class="mono">+${escapeHtml(iv.cc)} ${escapeHtml(iv.wa)}</td>
+          <td class="mono">${escapeHtml(iv.slot)}</td>
+          <td>
+            <select onchange="updateInterviewField('${iv.id}', 'format', this.value)" style="min-width:130px;">
+              <option ${iv.format === 'Video Call' ? 'selected' : ''}>Video Call</option>
+              <option ${iv.format === 'Phone Call' ? 'selected' : ''}>Phone Call</option>
+              <option ${iv.format === 'In-Office' ? 'selected' : ''}>In-Office</option>
+            </select>
+          </td>
+          <td>
+            <select onchange="updateInterviewField('${iv.id}', 'outcome', this.value)" style="min-width:130px;">
+              <option ${iv.outcome === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option ${iv.outcome === 'Passed' ? 'selected' : ''}>Passed</option>
+              <option ${iv.outcome === 'Not Selected' ? 'selected' : ''}>Not Selected</option>
+            </select>
+          </td>
+          <td>
+            <button type="button" class="btn btn-primary btn-xs" onclick="promoteInterviewCandidate('${iv.id}')">+ Add to Master.Talent</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateInterviewField(id, field, val) {
+      const iv = interviews.find(x => x.id === id);
+      if (iv) {
+        iv[field] = val;
+        saveTableToSheet('interviews');
+      }
+    }
+
+    function promoteInterviewCandidate(id) {
+      const iv = interviews.find(x => x.id === id);
+      if (!iv) return;
+      const newId = generateNextStaffId();
+      talents.unshift({
+        staffId: newId,
+        name: iv.name,
+        cc: iv.cc,
+        wa: iv.wa,
+        skills: 'New Graduate',
+        status: 'Active',
+        ratings: [],
+        rate: 90,
+        payMethod: 'Bank Transfer',
+        bank: '',
+        acc: '',
+        holder: ''
+      });
+      iv.outcome = 'Passed';
+      renderInterviewsTable();
+      renderMasterTalentTable();
+      saveTableToSheet('interviews');
+      saveTableToSheet('talents');
+      showToast(`Promoted ${iv.name} as ${newId}!`);
+    }
+
+    /* IT Support (Nested under Admin) */
+    function renderItSupportView() {
+      const sel = document.getElementById('it-event-select');
+      const prev = sel.value || 'ALL';
+      sel.innerHTML = `<option value="ALL">All Confirmed Events</option>` +
+        events.map(e => `<option value="${e.eventId}">${e.eventId} — ${escapeHtml(e.eventName)}</option>`).join('');
+      sel.value = prev;
+
+      const selectedEvId = sel.value;
+      const confirmed = assignments.filter(a => {
+        if (a.status !== 'Confirmed') return false;
+        const t = getTalentById(a.staffId);
+        if (!t || t.status !== 'Active') return false;
+        if (selectedEvId !== 'ALL' && a.eventId !== selectedEvId) return false;
+        return true;
+      });
+
+      const evObj = selectedEvId !== 'ALL' ? getEventById(selectedEvId) : null;
+      const payload = {
+        title: evObj ? `${evObj.eventId} — ${evObj.eventName}` : 'ExProJob — All Confirmed Shifts',
+        event_id: evObj ? evObj.eventId : 'ALL',
+        event_name: evObj ? evObj.eventName : 'All Events',
+        shifts: confirmed.map(a => ({
+          ShiftUID: `${a.date}_${a.staffId}_${a.shift}`,
+          StaffID: a.staffId,
+          Name: getTalentName(a.staffId),
+          Date: a.date,
+          Shift: a.shift,
+          Location: a.zone,
+          Post: a.post
+        }))
+      };
+
+      document.getElementById('it-json-output').textContent = JSON.stringify(payload, null, 2);
+      document.getElementById('it-apps-script').textContent = buildGoogleAppsScriptCode();
+    }
+
+    function copyCheckInJson() {
+      const txt = document.getElementById('it-json-output').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Check-In JSON copied to clipboard.');
+    }
+
+    function downloadCheckInJson() {
+      const txt = document.getElementById('it-json-output').textContent;
+      const sel = document.getElementById('it-event-select').value;
+      const filename = sel !== 'ALL' ? `${sel}_CheckIn_Roster.json` : 'ExProJob_CheckIn_Roster.json';
+      const blob = new Blob([txt], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function copyAppsScript() {
+      const txt = document.getElementById('it-apps-script').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Google Apps Script copied.');
+    }
+
+    function buildGoogleAppsScriptCode() {
+      return [
+        'function exportCheckInJson() {',
+        '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+        '  var sheet = ss.getSheetByName("Final Roster");',
+        '  var rows = sheet.getDataRange().getValues();',
+        '  var headers = rows[0];',
+        '  var shifts = [];',
+        '  for (var i = 1; i < rows.length; i++) {',
+        '    if (!rows[i][0]) continue;',
+        '    var item = {};',
+        '    for (var c = 0; c < headers.length; c++) {',
+        '      item[headers[c]] = rows[i][c];',
+        '    }',
+        '    shifts.push(item);',
+        '  }',
+        '  var json = JSON.stringify({ shifts: shifts }, null, 2);',
+        '  var html = HtmlService.createHtmlOutput("<textarea style=\'width:100%;height:340px;\'>" + json + "</textarea><\\/script>")',
+        '    .setWidth(560).setHeight(400);',
+        '  SpreadsheetApp.getUi().showModalDialog(html, "Check-In JSON Export");',
+        '}'
+      ].join('\n');
+    }
+
+    /* =========================================================
+       8. INITIALIZE ON LOAD
+    ========================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderJobBoard();
+      loadFromGoogleSheets();
+    });
+  </script>
+</body>
+</html>
