@@ -768,15 +768,18 @@
 
         <div class="card" style="padding:12px;">
           <div class="flex-between" style="margin-bottom:10px;">
-            <strong style="font-size:14.5px;" id="pm-table-heading">Applicant &amp; Shift Assignment Table</strong>
-            <span class="muted">Internal Backup / Standby staff are never shown on the public Job Board</span>
+            <div>
+              <strong style="font-size:14.5px;" id="pm-table-heading">Applicant &amp; Shift Assignment Table</strong>
+              <div class="muted" id="pm-table-scope-note">Showing only staff who registered interest for this post (plus any manually added backup/standby staff). Click a staff name to view full profile &amp; schedule.</div>
+            </div>
+            <span class="badge badge-primary" id="pm-interested-count-badge">0 Applicants</span>
           </div>
           <div class="table-wrap">
             <table id="pm-assignment-table">
               <thead>
                 <tr>
                   <th>Event</th>
-                  <th>Talent</th>
+                  <th>Talent (Registered for Post)</th>
                   <th>Date &amp; Hours</th>
                   <th>Zone (Internal)</th>
                   <th>Assigned Post</th>
@@ -1380,6 +1383,24 @@
       <div class="flex-gap" style="justify-content:flex-end;margin-top:16px;">
         <button type="button" class="btn btn-danger-soft hidden" id="btn-delete-conflict-row" onclick="deleteConflictingRow()">Delete Conflicting Row</button>
         <button type="button" class="btn btn-primary" onclick="closeModal('modal-conflict')">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAFF PROFILE & SCHEDULE MODAL (PM CLICKABLE STAFF) -->
+  <div id="modal-staff-detail" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="sd-name">Staff Profile</h3>
+          <div class="muted mono" id="sd-meta">STF-000</div>
+        </div>
+        <button type="button" class="btn btn-xs" onclick="closeModal('modal-staff-detail')">✕</button>
+      </div>
+      <div id="sd-body"></div>
+      <div class="flex-between" style="margin-top:16px;">
+        <button type="button" class="btn btn-sm" id="sd-filter-btn">Filter PM Table to This Talent</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('modal-staff-detail')">Close</button>
       </div>
     </div>
   </div>
@@ -2394,10 +2415,16 @@
       const sortBy = document.getElementById('pm-sort-by').value || 'talent';
 
       const headingEl = document.getElementById('pm-table-heading');
+      const scopeNoteEl = document.getElementById('pm-table-scope-note');
       if (headingEl) {
         headingEl.textContent = currentPmPostFilter === 'ALL'
           ? 'Applicant & Shift Assignment Table (All Posts)'
-          : `Single-Post View: ${currentPmPostFilter}`;
+          : `Registered Applicants for Post: ${currentPmPostFilter}`;
+      }
+      if (scopeNoteEl) {
+        scopeNoteEl.textContent = currentPmPostFilter === 'ALL'
+          ? 'Showing applicants across all posts. Select a specific Post pill above to view only staff who registered interest in that post. Click any staff name to inspect their full schedule.'
+          : `Filtered strictly to staff who registered interest in "${currentPmPostFilter}" (plus any manually added backup/standby rows). Click a staff name to view their full profile & schedule.`;
       }
 
       let rows = assignments.filter(a => {
@@ -2407,6 +2434,12 @@
         if (stFilter !== 'ALL' && a.status !== stFilter) return false;
         return true;
       });
+
+      const countBadgeEl = document.getElementById('pm-interested-count-badge');
+      if (countBadgeEl) {
+        const uniqueStaffCount = new Set(rows.map(r => r.staffId)).size;
+        countBadgeEl.textContent = `${uniqueStaffCount} Staff · ${rows.length} Shift${rows.length === 1 ? '' : 's'}`;
+      }
 
       rows.sort((a, b) => {
         if (sortBy === 'talent') {
@@ -2437,8 +2470,11 @@
               <strong>${escapeHtml(ev.eventName)}</strong>
               <div class="muted">${escapeHtml(ev.venue)}</div>
             </td>
-            <td style="max-width:165px;">
-              <div style="font-weight:700;">${escapeHtml(t.name)}</div>
+            <td style="max-width:175px;">
+              <button type="button" onclick="openStaffDetailModal('${escapeHtml(a.staffId)}')"
+                      style="background:none;border:none;padding:0;margin:0;text-align:left;cursor:pointer;color:var(--brand-navy);font-weight:700;font-size:13px;text-decoration:underline;">
+                ${escapeHtml(t.name)}
+              </button>
               <div class="flex-gap" style="margin-top:3px;gap:4px;">
                 <span class="mono muted">${escapeHtml(a.staffId)}</span>
                 <span class="badge ${isEligible ? 'badge-success' : 'badge-danger'}">${escapeHtml(t.status)}</span>
@@ -2496,6 +2532,76 @@
         `;
       }).join('');
     }
+
+    function openStaffDetailModal(staffId) {
+      const t = getTalentById(staffId);
+      if (!t) {
+        showToast('Staff record not found in Master.Talent.');
+        return;
+      }
+      const avg = getAverageRating(t);
+      const staffShifts = assignments
+        .filter(a => a.staffId === staffId)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.shift.localeCompare(b.shift));
+
+      document.getElementById('sd-name').textContent = t.name;
+      document.getElementById('sd-meta').textContent = `${t.staffId} · WhatsApp: +${t.cc} ${t.wa} · Default Rate: HK$${t.rate}/hr`;
+
+      const shiftsHtml = staffShifts.length === 0
+        ? `<div class="muted" style="padding:10px 0;">No shifts or applications logged yet.</div>`
+        : `<div class="table-wrap" style="margin-top:8px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Date &amp; Hours</th>
+                  <th>Post</th>
+                  <th>Zone</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${staffShifts.map(s => {
+                  const ev = getEventById(s.eventId);
+                  const stClass = s.status === 'Confirmed' ? 'badge-success' : (s.status === 'Pending' ? 'badge-warning' : (s.status === 'Standby' ? 'badge-indigo' : 'badge-neutral'));
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(ev.eventName)}</strong></td>
+                      <td class="mono">${escapeHtml(s.date)}<br/>${escapeHtml(s.shift)}</td>
+                      <td>${escapeHtml(s.post)}</td>
+                      <td>${escapeHtml(s.zone)}</td>
+                      <td><span class="badge ${stClass}">${escapeHtml(s.status)}</span></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+
+      document.getElementById('sd-body').innerHTML = `
+        <div class="flex-gap" style="margin-bottom:10px;">
+          <span class="badge ${t.status === 'Active' ? 'badge-success' : 'badge-danger'}">${escapeHtml(t.status)}</span>
+          <span class="badge badge-neutral">${avg !== null ? `${avg.toFixed(1)} ★ (${t.ratings.length} reviews)` : 'New / Unrated'}</span>
+          <span class="muted"><strong>Skills:</strong> ${escapeHtml(t.skills || 'General')}</span>
+        </div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--text-secondary);margin-top:10px;">
+          All Registered &amp; Assigned Shifts Across Events (${staffShifts.length}):
+        </div>
+        ${shiftsHtml}
+      `;
+
+      const filterBtn = document.getElementById('sd-filter-btn');
+      filterBtn.onclick = () => {
+        closeModal('modal-staff-detail');
+        document.getElementById('pm-filter-talent').value = staffId;
+        currentPmPostFilter = 'ALL';
+        renderPmWorkspace();
+        showToast(`Filtered PM view to ${t.name}'s full schedule.`);
+      };
+
+      document.getElementById('modal-staff-detail').classList.remove('hidden');
+    }
+
     function openAddShiftModal(isBackupMode = false) {
       const evSel = document.getElementById('add-shift-event');
       const currentEv = document.getElementById('pm-filter-event')?.value;
