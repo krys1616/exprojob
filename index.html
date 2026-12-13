@@ -376,4 +376,754 @@
       <div class="card table-wrap">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <h3 style="margin:0;font-size:15px;">Master.Talent Directory (<span id="talent-count">0</span>)</h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="filter-talent-status" onchange="renderMasterTalentTable()" style="width:auto;">
+              <option value="ALL">All Statuses</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+              <option value="Withdrawal">Withdrawal</option>
+              <option value="Blacklist">Blacklist</option>
+            </select>
+            <select id="filter-bank-status" onchange="renderMasterTalentTable()" style="width:auto;">
+              <option value="ALL">All Bank States</option>
+              <option value="Verified">Verified</option>
+              <option value="Pending">Pending</option>
+              <option value="Missing">Missing</option>
+            </select>
+            <input type="text" id="search-talent" oninput="renderMasterTalentTable()" placeholder="Search ID, name, WhatsApp, bank..." style="width:220px;" />
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>StaffID</th>
+              <th>Standardized Name</th>
+              <th>WhatsApp</th>
+              <th>Status</th>
+              <th>Rating</th>
+              <th>Bank & Code</th>
+              <th>Account No. & Holder</th>
+              <th>Bank Check</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="master-talent-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Sub-Tab 2: Publish Event -->
+    <div id="admin-tab-publish" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0;font-size:16px;">Publish Job Opening to Talent Job Board</h3>
+        <form onsubmit="publishJobOpening(event)">
+          <div class="grid-4">
+            <div>
+              <label>Event Name *</label>
+              <input type="text" id="pub-event" required placeholder="e.g. Spring Jewellery Expo" />
+            </div>
+            <div>
+              <label>Venue *</label>
+              <input type="text" id="pub-venue" required placeholder="e.g. HKCEC" />
+            </div>
+            <div>
+              <label>Role / Post Title *</label>
+              <input type="text" id="pub-post" required placeholder="e.g. Registration Ambassador" />
+            </div>
+            <div>
+              <label>Public Pay Display *</label>
+              <input type="text" id="pub-pay" required placeholder="e.g. HK$85/hr or From HK$110/hr" />
+            </div>
+          </div>
+          <div class="grid-4" style="margin-top:10px;">
+            <div>
+              <label>Date *</label>
+              <input type="date" id="pub-date" required value="2026-12-20" />
+            </div>
+            <div>
+              <label>Shift Hours *</label>
+              <input type="text" id="pub-shift" required value="09:00-18:00" />
+            </div>
+            <div>
+              <label>Location / Zone</label>
+              <select id="pub-zone">
+                <option value="Hall 1">Hall 1</option>
+                <option value="North Lobby">North Lobby</option>
+                <option value="Main Concourse">Main Concourse</option>
+                <option value="VIP Lounge">VIP Lounge</option>
+              </select>
+            </div>
+            <div>
+              <label>Open Headcount</label>
+              <input type="number" id="pub-quota" value="5" min="1" />
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <button type="submit" class="btn btn-primary">Publish to Job Board</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Sub-Tab 3: IT Support -->
+    <div id="admin-tab-it" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:15px;">Check-In APP JSON Export (EXP-### Roster)</h3>
+          <button class="btn btn-primary btn-sm" onclick="downloadCheckInJson()">Download Check-In JSON</button>
+        </div>
+        <pre id="it-json-preview" class="mono" style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow-x:auto;font-size:12px;"></pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- PIN LOCK MODAL -->
+<div id="pin-modal" class="modal-backdrop hidden">
+  <div class="modal" style="max-width:340px;text-align:center;">
+    <h3 style="margin-top:0;" id="pin-modal-title">Enter 4-Digit PIN</h3>
+    <input type="password" id="pin-input" maxlength="4" style="text-align:center;font-size:22px;letter-spacing:8px;margin-bottom:10px;" />
+    <div id="pin-error" style="color:var(--danger);font-size:12px;margin-bottom:10px;" class="hidden">Incorrect PIN. Try again.</div>
+    <div style="display:flex;gap:8px;justify-content:center;">
+      <button class="btn btn-primary" onclick="verifyPin()">Unlock</button>
+      <button class="btn" onclick="closePinModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER INTEREST MODAL -->
+<div id="reg-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 style="margin-top:0;" id="reg-modal-title">Register Interest</h3>
+    <form onsubmit="submitInterest(event)">
+      <input type="hidden" id="reg-job-id" />
+      <label>Have you worked with Expro before and completed registration?</label>
+      <select id="reg-returning" onchange="toggleReturningGate()" style="margin-bottom:10px;">
+        <option value="yes">Yes — I am already registered</option>
+        <option value="no">No — I am a new applicant</option>
+      </select>
+
+      <div id="reg-returning-fields">
+        <div class="grid-2">
+          <div>
+            <label>Country Code</label>
+            <select id="reg-cc">
+              <option value="852">852 (HK)</option>
+              <option value="86">86 (China)</option>
+              <option value="81">81 (Japan)</option>
+              <option value="61">61 (Australia)</option>
+              <option value="44">44 (UK)</option>
+            </select>
+          </div>
+          <div>
+            <label>WhatsApp Number *</label>
+            <input type="text" id="reg-wa" placeholder="e.g. 91234567" />
+          </div>
+        </div>
+        <div id="reg-feedback" style="margin-top:10px;font-size:13px;"></div>
+        <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" class="btn" onclick="closeRegModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Interest</button>
+        </div>
+      </div>
+
+      <div id="reg-new-divert" class="hidden" style="background:#eff6ff;padding:12px;border-radius:8px;">
+        <strong>New Applicant Onboarding Required</strong>
+        <p class="muted" style="margin:6px 0 10px;">Please complete a 15-minute interview in Asia/Hong_Kong (UTC+8) before applying for shifts.</p>
+        <button type="button" class="btn btn-primary" onclick="closeRegModal();openNewApplicantModal();">Book 15-min Interview →</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- NEW APPLICANT INTERVIEW MODAL -->
+<div id="interview-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 style="margin-top:0;">New Talent Registration & 15-Min Interview</h3>
+    <p class="muted">Time Zone Locked: Asia/Hong_Kong (UTC+8) · Format assigned by HR</p>
+    <form onsubmit="submitInterviewBooking(event)">
+      <div class="grid-3" style="grid-template-columns:1fr 1fr 1fr;">
+        <div><label>English Name *</label><input type="text" id="iv-eng" required /></div>
+        <div><label>SURNAME *</label><input type="text" id="iv-sur" required /></div>
+        <div><label>Given Name(s) *</label><input type="text" id="iv-giv" required /></div>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <div>
+          <label>Country Code</label>
+          <select id="iv-cc"><option value="852">852 (HK)</option><option value="86">86 (China)</option></select>
+        </div>
+        <div><label>WhatsApp No. *</label><input type="text" id="iv-wa" required /></div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>15-Minute Interview Slot (UTC+8)</label>
+        <select id="iv-slot">
+          <option>2026-12-14 10:30 - 10:45 (UTC+8)</option>
+          <option>2026-12-14 11:00 - 11:15 (UTC+8)</option>
+          <option>2026-12-14 15:00 - 15:15 (UTC+8)</option>
+        </select>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn" onclick="document.getElementById('interview-modal').classList.add('hidden')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Interview Booking</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const PINS = { pm: '2222', admin: '1111' };
+  const unlocked = { pm: false, admin: false };
+  let pendingPortal = null;
+
+  let masterTalent = [
+    {
+      staffId: 'EXP-001',
+      name: 'Sarah WONG Wing Sze',
+      cc: '852',
+      wa: '91234567',
+      skills: 'Supervisor, VIP Check-in',
+      status: 'Active',
+      rating: 4.8,
+      shifts: 18,
+      rate: 120,
+      payMethod: 'Bank Transfer',
+      bankName: 'HSBC',
+      bankCode: '004',
+      accNo: '808-451920-838',
+      accHolder: 'WONG WING SZE SARAH',
+      fps: '91234567',
+      bankVerified: 'Verified'
+    },
+    {
+      staffId: 'EXP-002',
+      name: 'Jackson CHAN Tai Man',
+      cc: '852',
+      wa: '98887777',
+      skills: 'Registration, Floor Support',
+      status: 'Active',
+      rating: 4.6,
+      shifts: 12,
+      rate: 90,
+      payMethod: 'FPS',
+      bankName: 'Hang Seng Bank',
+      bankCode: '024',
+      accNo: '295-330192-668',
+      accHolder: 'CHAN TAI MAN JACKSON',
+      fps: '98887777',
+      bankVerified: 'Verified'
+    },
+    {
+      staffId: 'EXP-003',
+      name: 'Kevin LI Ka Shing',
+      cc: '86',
+      wa: '13800138000',
+      skills: 'Tech & AV Support',
+      status: 'Inactive',
+      rating: 4.4,
+      shifts: 6,
+      rate: 95,
+      payMethod: 'Bank Transfer',
+      bankName: 'Bank of China (HK)',
+      bankCode: '012',
+      accNo: '012-884-1029384',
+      accHolder: 'LI KA SHING KEVIN',
+      fps: '',
+      bankVerified: 'Pending'
+    },
+    {
+      staffId: 'EXP-004',
+      name: 'Emily LAM Hiu Tung',
+      cc: '852',
+      wa: '61112222',
+      skills: 'Hostess',
+      status: 'Withdrawal',
+      rating: 4.5,
+      shifts: 9,
+      rate: 85,
+      payMethod: 'Bank Transfer',
+      bankName: 'Standard Chartered',
+      bankCode: '003',
+      accNo: '447-1-092837',
+      accHolder: 'LAM HIU TUNG EMILY',
+      fps: '',
+      bankVerified: 'Verified'
+    },
+    {
+      staffId: 'EXP-005',
+      name: 'Terry HO Chi Keung',
+      cc: '852',
+      wa: '97770007',
+      skills: 'Logistics',
+      status: 'Blacklist',
+      rating: 2.1,
+      shifts: 3,
+      rate: 80,
+      payMethod: 'Bank Transfer',
+      bankName: 'HSBC',
+      bankCode: '004',
+      accNo: '',
+      accHolder: '',
+      fps: '',
+      bankVerified: 'Missing'
+    }
+  ];
+
+  let jobs = [
+    { id: 'JOB-1', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', venue: 'HKCEC', post: 'Event Supervisor', payDisplay: 'From HK$115/hr (DOE)', date: '2026-12-15', shift: '08:00-17:00', zone: 'North Lobby', quota: 2 },
+    { id: 'JOB-2', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', venue: 'HKCEC', post: 'Registration & VIP Check-in', payDisplay: 'HK$90/hr', date: '2026-12-15', shift: '08:30-17:30', zone: 'Hall 1', quota: 10 },
+    { id: 'JOB-3', eventId: 'EVT-2026-002', eventName: 'Harbourfront Gala Dinner', venue: 'Ocean Terminal', post: 'Hostess', payDisplay: 'HK$95/hr', date: '2026-12-18', shift: '17:00-23:00', zone: 'VIP Lounge', quota: 4 }
+  ];
+
+  let assignments = [
+    { id: 'ASN-1', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-001', date: '2026-12-15', shift: '08:00-17:00', zone: 'North Lobby', post: 'Event Supervisor', agreedPay: 120, status: 'Confirmed', shiftRating: 5 },
+    { id: 'ASN-2', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-002', date: '2026-12-15', shift: '08:30-17:30', zone: 'Hall 1', post: 'Registration & VIP Check-in', agreedPay: 90, status: 'Confirmed', shiftRating: 4.5 }
+  ];
+
+  function cleanPhone(raw) {
+    return String(raw || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+  }
+
+  function formatStandardName(eng, sur, giv) {
+    const cap = s => String(s || '').trim().split(/\s+/).map(w => w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '').join(' ');
+    return `${cap(eng)} ${String(sur || '').trim().toUpperCase()} ${cap(giv)}`.trim();
+  }
+
+  function requestPortal(role) {
+    if (unlocked[role]) {
+      switchPortal(role);
+      return;
+    }
+    pendingPortal = role;
+    document.getElementById('pin-modal-title').textContent = role === 'pm' ? 'Unlock PM Portal' : 'Unlock Admin Portal';
+    document.getElementById('pin-input').value = '';
+    document.getElementById('pin-error').classList.add('hidden');
+    document.getElementById('pin-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('pin-input').focus(), 50);
+  }
+
+  function verifyPin() {
+    const val = document.getElementById('pin-input').value.trim();
+    if (pendingPortal && val === PINS[pendingPortal]) {
+      unlocked[pendingPortal] = true;
+      document.getElementById(`lock-${pendingPortal}`).textContent = '🔓';
+      document.getElementById('pin-modal').classList.add('hidden');
+      switchPortal(pendingPortal);
+    } else {
+      document.getElementById('pin-error').classList.remove('hidden');
+    }
+  }
+
+  function closePinModal() {
+    document.getElementById('pin-modal').classList.add('hidden');
+  }
+
+  function lockPortal(role) {
+    unlocked[role] = false;
+    document.getElementById(`lock-${role}`).textContent = '🔒';
+    switchPortal('jobs');
+  }
+
+  function switchPortal(role) {
+    ['jobs', 'pm', 'admin'].forEach(p => {
+      document.getElementById(`portal-${p}`).classList.toggle('hidden', p !== role);
+      document.getElementById(`nav-${p}`).classList.toggle('active', p === role);
+    });
+    if (role === 'jobs') renderJobCards();
+    if (role === 'pm') renderPmView();
+    if (role === 'admin') renderMasterTalentTable();
+  }
+
+  function switchAdminTab(tab) {
+    document.getElementById('admin-tab-talent').classList.toggle('hidden', tab !== 'talent');
+    document.getElementById('admin-tab-publish').classList.toggle('hidden', tab !== 'publish');
+    document.getElementById('admin-tab-it').classList.toggle('hidden', tab !== 'it');
+    document.getElementById('subtab-btn-talent').classList.toggle('active', tab === 'talent');
+    document.getElementById('subtab-btn-publish').classList.toggle('active', tab === 'publish');
+    document.getElementById('subtab-btn-it').classList.toggle('active', tab === 'it');
+    if (tab === 'it') renderItView();
+  }
+
+  function renderJobCards() {
+    const el = document.getElementById('job-cards');
+    if (!el) return;
+    el.innerHTML = jobs.map(j => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="badge" style="background:#e0e7ff;color:#3730a3;">${j.post}</span>
+          <span class="muted">${j.date}</span>
+        </div>
+        <h3 style="margin:0 0 8px;font-size:17px;">${j.eventName}</h3>
+        <div class="muted">Venue: <strong>${j.venue}</strong></div>
+        <div class="muted">Shift: <strong>${j.shift}</strong></div>
+        <div class="muted" style="margin-bottom:14px;">Pay: <strong>${j.payDisplay}</strong></div>
+        <button class="btn btn-primary" style="width:100%;" onclick="openRegModal('${j.id}')">Register Interest</button>
+      </div>
+    `).join('');
+  }
+
+  function openRegModal(jobId) {
+    const job = jobs.find(j => j.id === jobId);
+    document.getElementById('reg-job-id').value = jobId;
+    document.getElementById('reg-modal-title').textContent = `Register Interest — ${job.post}`;
+    document.getElementById('reg-returning').value = 'yes';
+    document.getElementById('reg-wa').value = '';
+    document.getElementById('reg-feedback').innerHTML = '';
+    toggleReturningGate();
+    document.getElementById('reg-modal').classList.remove('hidden');
+  }
+
+  function closeRegModal() {
+    document.getElementById('reg-modal').classList.add('hidden');
+  }
+
+  function toggleReturningGate() {
+    const isYes = document.getElementById('reg-returning').value === 'yes';
+    document.getElementById('reg-returning-fields').classList.toggle('hidden', !isYes);
+    document.getElementById('reg-new-divert').classList.toggle('hidden', isYes);
+  }
+
+  function submitInterest(e) {
+    e.preventDefault();
+    const cc = document.getElementById('reg-cc').value;
+    const wa = cleanPhone(document.getElementById('reg-wa').value);
+    const fb = document.getElementById('reg-feedback');
+    const talent = masterTalent.find(t => t.cc === cc && t.wa === wa);
+
+    if (!talent) {
+      fb.innerHTML = `<span style="color:var(--danger);font-weight:600;">No matching record found. Please complete New Talent Interview registration first.</span>`;
+      return;
+    }
+    if (talent.status !== 'Active') {
+      fb.innerHTML = `<span style="color:var(--danger);font-weight:600;">Status: ${talent.status}. Shift registration is unavailable — please contact Admin / HR.</span>`;
+      return;
+    }
+    const job = jobs.find(j => j.id === document.getElementById('reg-job-id').value);
+    assignments.push({
+      id: 'ASN-' + (assignments.length + 1),
+      eventId: job.eventId,
+      eventName: job.eventName,
+      staffId: talent.staffId,
+      date: job.date,
+      shift: job.shift,
+      zone: job.zone,
+      post: job.post,
+      agreedPay: talent.rate,
+      status: 'Pending',
+      shiftRating: ''
+    });
+    fb.innerHTML = `<span style="color:var(--success);font-weight:600;">Registered! Matched ${talent.staffId} (${talent.name}).</span>`;
+    setTimeout(closeRegModal, 1100);
+  }
+
+  function openNewApplicantModal() {
+    document.getElementById('interview-modal').classList.remove('hidden');
+  }
+
+  function submitInterviewBooking(e) {
+    e.preventDefault();
+    alert('15-min interview booked in HK/China Time (UTC+8). Admin/HR will review and promote passed candidates to Master.Talent.');
+    document.getElementById('interview-modal').classList.add('hidden');
+  }
+
+  function renderMasterTalentTable() {
+    const statusFilter = document.getElementById('filter-talent-status').value;
+    const bankFilter = document.getElementById('filter-bank-status').value;
+    const q = document.getElementById('search-talent').value.toLowerCase().trim();
+
+    const filtered = masterTalent.filter(t => {
+      if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+      if (bankFilter !== 'ALL' && t.bankVerified !== bankFilter) return false;
+      if (q) {
+        const hay = `${t.staffId} ${t.name} ${t.cc}${t.wa} ${t.bankName} ${t.accNo} ${t.accHolder}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    document.getElementById('talent-count').textContent = filtered.length;
+    document.getElementById('master-talent-tbody').innerHTML = filtered.map(t => `
+      <tr>
+        <td class="mono"><strong>${t.staffId}</strong></td>
+        <td><strong>${t.name}</strong><div class="muted">${t.skills || 'General'}</div></td>
+        <td class="mono">+${t.cc} ${t.wa}</td>
+        <td><span class="badge status-${t.status}">${t.status}</span></td>
+        <td>${t.shifts > 0 ? t.rating.toFixed(1) + ' (' + t.shifts + ')' : 'New'}</td>
+        <td>
+          <strong>${t.bankName || '—'}</strong>
+          <div class="muted mono">${t.payMethod} ${t.bankCode ? '· Code ' + t.bankCode : ''}</div>
+        </td>
+        <td>
+          <div class="mono">${t.accNo || (t.fps ? 'FPS: ' + t.fps : '—')}</div>
+          <div class="muted">${t.accHolder || ''}</div>
+        </td>
+        <td><span class="badge bank-${t.bankVerified}">${t.bankVerified}</span></td>
+        <td><button class="btn btn-sm" onclick="editTalent('${t.staffId}')">Edit</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function nextStaffId() {
+    const nums = masterTalent.map(t => parseInt(t.staffId.replace(/\D/g, ''), 10) || 0);
+    const next = (nums.length ? Math.max(...nums) : 0) + 1;
+    return 'EXP-' + String(next).padStart(3, '0');
+  }
+
+  function editTalent(staffId) {
+    const t = masterTalent.find(x => x.staffId === staffId);
+    if (!t) return;
+    const parts = t.name.split(' ');
+    document.getElementById('tf-edit-id').value = t.staffId;
+    document.getElementById('tf-staffid').value = t.staffId;
+    document.getElementById('tf-eng').value = parts[0] || '';
+    document.getElementById('tf-surname').value = parts[1] || '';
+    document.getElementById('tf-given').value = parts.slice(2).join(' ');
+    document.getElementById('tf-cc').value = t.cc;
+    document.getElementById('tf-wa').value = t.wa;
+    document.getElementById('tf-skills').value = t.skills;
+    document.getElementById('tf-status').value = t.status;
+    document.getElementById('tf-pay-method').value = t.payMethod || 'Bank Transfer';
+    document.getElementById('tf-bank-name').value = t.bankName || '';
+    document.getElementById('tf-bank-code').value = t.bankCode || '';
+    document.getElementById('tf-acc-no').value = t.accNo || '';
+    document.getElementById('tf-acc-holder').value = t.accHolder || '';
+    document.getElementById('tf-fps').value = t.fps || '';
+    document.getElementById('tf-bank-verified').value = t.bankVerified || 'Pending';
+    document.getElementById('tf-rate').value = t.rate || 85;
+    document.getElementById('talent-form-title').textContent = `Editing ${t.staffId} — ${t.name}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetTalentForm() {
+    document.getElementById('talent-form').reset();
+    document.getElementById('tf-edit-id').value = '';
+    document.getElementById('tf-staffid').value = nextStaffId();
+    document.getElementById('talent-form-title').textContent = 'Add / Update Master.Talent Record';
+  }
+
+  function saveTalentRecord(e) {
+    e.preventDefault();
+    const editId = document.getElementById('tf-edit-id').value;
+    const name = formatStandardName(
+      document.getElementById('tf-eng').value,
+      document.getElementById('tf-surname').value,
+      document.getElementById('tf-given').value
+    );
+    const accNo = document.getElementById('tf-acc-no').value.trim();
+    const fps = document.getElementById('tf-fps').value.trim();
+    let bankVerified = document.getElementById('tf-bank-verified').value;
+    if (!accNo && !fps) bankVerified = 'Missing';
+
+    const record = {
+      staffId: editId || nextStaffId(),
+      name,
+      cc: document.getElementById('tf-cc').value,
+      wa: cleanPhone(document.getElementById('tf-wa').value),
+      skills: document.getElementById('tf-skills').value.trim(),
+      status: document.getElementById('tf-status').value,
+      rating: 0,
+      shifts: 0,
+      rate: Number(document.getElementById('tf-rate').value) || 85,
+      payMethod: document.getElementById('tf-pay-method').value,
+      bankName: document.getElementById('tf-bank-name').value.trim(),
+      bankCode: document.getElementById('tf-bank-code').value.trim(),
+      accNo,
+      accHolder: document.getElementById('tf-acc-holder').value.trim().toUpperCase(),
+      fps,
+      bankVerified
+    };
+
+    if (editId) {
+      const idx = masterTalent.findIndex(t => t.staffId === editId);
+      record.rating = masterTalent[idx].rating;
+      record.shifts = masterTalent[idx].shifts;
+      masterTalent[idx] = record;
+    } else {
+      masterTalent.unshift(record);
+    }
+    resetTalentForm();
+    renderMasterTalentTable();
+  }
+
+  function downloadTalentTemplate() {
+    if (typeof XLSX === 'undefined') return;
+    const rows = [{
+      StaffID: nextStaffId(),
+      English_Name: 'Chloe',
+      SURNAME: 'CHEUNG',
+      Given_Names: 'Mei Ling',
+      Country_Code: '852',
+      WhatsApp_No: '92345678',
+      Skills: 'Hostess, Registration',
+      Status: 'Active',
+      Default_Rate: 90,
+      Payment_Method: 'Bank Transfer',
+      Bank_Name: 'HSBC',
+      Bank_Code: '004',
+      Account_Number: '808-998877-838',
+      Account_Holder_Name: 'CHEUNG MEI LING CHLOE',
+      FPS_ID: '92345678',
+      Bank_Verified: 'Verified'
+    }];
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Master.Talent');
+    XLSX.writeFile(wb, 'Master_Talent_Payroll_Template.xlsx');
+  }
+
+  function handleTalentExcelUpload(e) {
+    const file = e.target.files[0];
+    if (!file || typeof XLSX === 'undefined') return;
+    const reader = new FileReader();
+    reader.onload = evt => {
+      const wb = XLSX.read(evt.target.result, { type: 'binary' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+      rows.forEach(r => {
+        const wa = cleanPhone(r.WhatsApp_No);
+        const cc = String(r.Country_Code || '852');
+        const name = formatStandardName(r.English_Name, r.SURNAME, r.Given_Names);
+        const existing = masterTalent.find(t => (r.StaffID && t.staffId === r.StaffID) || (t.cc === cc && t.wa === wa));
+        const payload = {
+          staffId: existing ? existing.staffId : (r.StaffID || nextStaffId()),
+          name,
+          cc,
+          wa,
+          skills: r.Skills || '',
+          status: ['Active', 'Inactive', 'Withdrawal', 'Blacklist'].includes(r.Status) ? r.Status : 'Active',
+          rating: existing ? existing.rating : 0,
+          shifts: existing ? existing.shifts : 0,
+          rate: Number(r.Default_Rate) || 85,
+          payMethod: r.Payment_Method || 'Bank Transfer',
+          bankName: r.Bank_Name || '',
+          bankCode: String(r.Bank_Code || ''),
+          accNo: String(r.Account_Number || ''),
+          accHolder: String(r.Account_Holder_Name || '').toUpperCase(),
+          fps: String(r.FPS_ID || ''),
+          bankVerified: r.Bank_Verified || (r.Account_Number || r.FPS_ID ? 'Pending' : 'Missing')
+        };
+        if (existing) Object.assign(existing, payload);
+        else masterTalent.push(payload);
+      });
+      renderMasterTalentTable();
+      resetTalentForm();
+      alert(`Imported ${rows.length} record(s) into Master.Talent.`);
+    };
+    reader.readAsBinaryString(file);
+  }
+
+  function publishJobOpening(e) {
+    e.preventDefault();
+    jobs.unshift({
+      id: 'JOB-' + (jobs.length + 1),
+      eventId: 'EVT-2026-' + String(jobs.length + 1).padStart(3, '0'),
+      eventName: document.getElementById('pub-event').value.trim(),
+      venue: document.getElementById('pub-venue').value.trim(),
+      post: document.getElementById('pub-post').value.trim(),
+      payDisplay: document.getElementById('pub-pay').value.trim(),
+      date: document.getElementById('pub-date').value,
+      shift: document.getElementById('pub-shift').value.trim(),
+      zone: document.getElementById('pub-zone').value,
+      quota: Number(document.getElementById('pub-quota').value) || 4
+    });
+    alert('Published to Talent Job Board!');
+    switchPortal('jobs');
+  }
+
+  function renderPmView() {
+    const sel = document.getElementById('pm-event-filter');
+    if (sel.options.length === 0) {
+      sel.innerHTML = `<option value="ALL">All Events</option>` +
+        [...new Set(jobs.map(j => j.eventId))].map(id => `<option value="${id}">${id}</option>`).join('');
+    }
+    const filter = sel.value;
+    const rows = assignments.filter(a => filter === 'ALL' || a.eventId === filter);
+    document.getElementById('pm-table-body').innerHTML = rows.map(a => {
+      const t = masterTalent.find(x => x.staffId === a.staffId) || { name: 'Unknown', status: 'Inactive' };
+      return `
+        <tr>
+          <td><span class="mono">${a.eventId}</span><div class="muted">${a.eventName}</div></td>
+          <td><strong>${a.staffId}</strong> · ${t.name}<div><span class="badge status-${t.status}">${t.status}</span></div></td>
+          <td class="mono">${a.date}<div class="muted">${a.shift}</div></td>
+          <td><strong>${a.post}</strong><div class="muted">Zone: ${a.zone}</div></td>
+          <td>HK$${a.agreedPay}/hr</td>
+          <td>
+            <select onchange="updateAssignmentStatus('${a.id}', this.value)" ${t.status !== 'Active' ? 'disabled' : ''}>
+              <option ${a.status === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option ${a.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+              <option ${a.status === 'Standby' ? 'selected' : ''}>Standby</option>
+            </select>
+          </td>
+          <td>
+            <select onchange="rateShift('${a.id}', this.value)">
+              <option value="">Rate...</option>
+              <option value="5" ${a.shiftRating == 5 ? 'selected' : ''}>5.0</option>
+              <option value="4.5" ${a.shiftRating == 4.5 ? 'selected' : ''}>4.5</option>
+              <option value="3" ${a.shiftRating == 3 ? 'selected' : ''}>3.0</option>
+              <option value="2" ${a.shiftRating == 2 ? 'selected' : ''}>2.0 (Block < 2.5)</option>
+            </select>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function updateAssignmentStatus(id, val) {
+    const a = assignments.find(x => x.id === id);
+    if (a) a.status = val;
+  }
+
+  function rateShift(id, val) {
+    if (!val) return;
+    const a = assignments.find(x => x.id === id);
+    const t = masterTalent.find(x => x.staffId === a.staffId);
+    a.shiftRating = Number(val);
+    if (t) {
+      t.rating = Number(val);
+      t.shifts = Math.max(t.shifts, 1);
+      if (t.rating < 2.5) {
+        t.status = 'Blacklist';
+        a.status = 'Standby';
+        alert(`${t.staffId} (${t.name}) rating dropped below 2.5. Status set to Blacklist.`);
+      }
+    }
+    renderPmView();
+  }
+
+  function buildCheckInPayload() {
+    return {
+      title: 'EVT-2026-001 — Winter Tech Summit 2026',
+      event_id: 'EVT-2026-001',
+      shifts: assignments.filter(a => a.status === 'Confirmed').map(a => {
+        const t = masterTalent.find(x => x.staffId === a.staffId) || {};
+        return {
+          ShiftUID: `${a.date}_${a.staffId}_${a.shift}`,
+          StaffID: a.staffId,
+          Name: t.name || '',
+          Date: a.date,
+          Shift: a.shift,
+          Location: a.zone,
+          Post: a.post
+        };
+      })
+    };
+  }
+
+  function renderItView() {
+    document.getElementById('it-json-preview').textContent = JSON.stringify(buildCheckInPayload(), null, 2);
+  }
+
+  function downloadCheckInJson() {
+    const payload = buildCheckInPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${payload.event_id}_CheckIn_Roster.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  resetTalentForm();
+  renderJobCards();
+</script>
+</body>
+</html>
