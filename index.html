@@ -638,9 +638,18 @@
             <select id="reg-cc">
               <option value="852">852 (HK)</option>
               <option value="86">86 (China)</option>
+              <option value="853">853 (Macau)</option>
+              <option value="886">886 (Taiwan)</option>
               <option value="81">81 (Japan)</option>
+              <option value="82">82 (South Korea)</option>
+              <option value="65">65 (Singapore)</option>
+              <option value="60">60 (Malaysia)</option>
+              <option value="62">62 (Indonesia)</option>
+              <option value="63">63 (Philippines)</option>
               <option value="61">61 (Australia)</option>
+              <option value="64">64 (New Zealand)</option>
               <option value="44">44 (UK)</option>
+              <option value="1">1 (US / Canada)</option>
             </select>
           </div>
           <div>
@@ -794,12 +803,55 @@
   </div>
 </div>
 
+<!-- CUSTOM MESSAGE DIALOG (NO alert() OR confirm()) -->
+<div id="msg-modal" class="modal-backdrop hidden" style="z-index:80;">
+  <div class="modal" style="max-width:400px;">
+    <h3 style="margin-top:0;" id="msg-modal-title">Notice</h3>
+    <p id="msg-modal-body" style="font-size:13.5px;color:#334155;margin-bottom:16px;"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;" id="msg-modal-actions"></div>
+  </div>
+</div>
+
 <script>
   const PINS = { pm: '2222', admin: '1111', it: '9999' };
   const unlocked = { pm: false, admin: false, it: false };
   let pendingUnlockTarget = null;
   let selectedJobEventFilter = 'ALL';
   let activePmPostFilter = 'ALL';
+
+  function showNotice(title, text) {
+    document.getElementById('msg-modal-title').textContent = title;
+    document.getElementById('msg-modal-body').textContent = text;
+    document.getElementById('msg-modal-actions').innerHTML = `<button type="button" class="btn btn-primary" onclick="closeMsgModal()">OK</button>`;
+    document.getElementById('msg-modal').classList.remove('hidden');
+  }
+
+  function showConfirmDialog(title, text, onConfirm) {
+    document.getElementById('msg-modal-title').textContent = title;
+    document.getElementById('msg-modal-body').textContent = text;
+    const actionsEl = document.getElementById('msg-modal-actions');
+    actionsEl.innerHTML = '';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn';
+    cancelBtn.textContent = 'Keep Both';
+    cancelBtn.onclick = closeMsgModal;
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'btn btn-danger';
+    okBtn.textContent = 'Delete Conflicting Row';
+    okBtn.onclick = () => {
+      closeMsgModal();
+      onConfirm();
+    };
+    actionsEl.appendChild(cancelBtn);
+    actionsEl.appendChild(okBtn);
+    document.getElementById('msg-modal').classList.remove('hidden');
+  }
+
+  function closeMsgModal() {
+    document.getElementById('msg-modal').classList.add('hidden');
+  }
 
   const INTERVIEW_SLOTS_UTC8 = [
     '2026-12-15 10:30 - 10:45 (UTC+8)',
@@ -1079,9 +1131,9 @@
       format: 'Phone',
       outcome: 'Scheduled'
     });
-    alert(`15-min interview reserved (${slot}). Calendar invite & reminder details will be sent to ${email}.`);
     document.getElementById('interview-modal').classList.add('hidden');
     document.getElementById('iv-email').value = '';
+    showNotice('Interview Reserved', `15-min interview reserved (${slot}). Calendar invite & reminder details will be sent to ${email}.`);
   }
 
   /* PM PORTAL & DEDICATED FINAL ROSTER PAGE */
@@ -1336,8 +1388,15 @@
     row[field] = val;
     if (field === 'date' || field === 'shift') {
       const conflict = assignments.find(other => other.id !== id && other.staffId === row.staffId && other.date === row.date && other.shift === row.shift && other.status !== 'Cancelled');
-      if (conflict && confirm(`Schedule conflict detected for ${row.staffId} on ${row.date} (${row.shift}). Delete the conflicting row?`)) {
-        assignments = assignments.filter(a => a.id !== conflict.id);
+      if (conflict) {
+        showConfirmDialog(
+          'Schedule Conflict Detected',
+          `Schedule conflict detected for ${row.staffId} on ${row.date} (${row.shift}). Delete the conflicting row?`,
+          () => {
+            assignments = assignments.filter(a => a.id !== conflict.id);
+            renderPmView();
+          }
+        );
       }
     }
     renderPmView();
@@ -1373,7 +1432,7 @@
       if (t.rating < 2.5) {
         t.status = 'Blacklist';
         row.status = 'Cancelled';
-        alert(`${t.staffId} (${t.name}) rating dropped below 2.5. Status set to Blacklist.`);
+        showNotice('Talent Auto-Blocked', `${t.staffId} (${t.name}) rating dropped below 2.5. Status set to Blacklist.`);
       }
     }
     renderPmView();
@@ -1424,7 +1483,7 @@
 
     const conflict = assignments.find(a => a.staffId === staffId && a.date === date && a.shift === shift && a.status !== 'Cancelled');
     if (conflict) {
-      alert(`Schedule conflict: ${staffId} is already assigned to ${conflict.eventName} (${conflict.post}) on ${date} ${shift}.`);
+      showNotice('Schedule Conflict', `${staffId} is already assigned to ${conflict.eventName} (${conflict.post}) on ${date} ${shift}.`);
       return;
     }
 
@@ -1550,7 +1609,7 @@
 
   function syncJotformTwoWay() {
     updateJotformSyncStatus('Two-way sync completed (Jotform ↔ APP)');
-    alert('Two-way sync completed with Jotform Master.Talent. Directory remains hidden in the APP.');
+    showNotice('Jotform Sync Complete', 'Two-way sync completed with Jotform Master.Talent. Directory remains hidden in the APP.');
   }
 
   function nextStaffId() {
@@ -1617,8 +1676,8 @@
     postDateTargets[eventId][postTitle] = postDateTargets[eventId][postTitle] || {};
     postDateTargets[eventId][postTitle][startDate] = targetCount;
 
-    alert(`Published "${eventName}" (${postTitle}) to Job Board.`);
     switchPortal('jobs');
+    showNotice('Published to Job Board', `Published "${eventName}" (${postTitle}) to the public Job Board.`);
   }
 
   function renderInterviews() {
@@ -1669,7 +1728,7 @@
     iv.outcome = 'Passed';
     renderInterviews();
     updateJotformSyncStatus(`Queued ${newId} (${iv.name}) for Jotform sync`);
-    alert(`Queued ${iv.name} as ${newId} for Jotform Master.Talent sync.`);
+    showNotice('Queued for Jotform Sync', `Queued ${iv.name} as ${newId} for Jotform Master.Talent sync.`);
   }
 
   /* IT SUPPORT */
@@ -1714,22 +1773,11 @@
   }
 
   function copyAppIndexHtml() {
-    const src = getAppIndexHtmlSource();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(src).then(() => {
-        alert('Copied APP index.html source to clipboard.');
-      }).catch(() => fallbackCopyHtml(src));
-    } else {
-      fallbackCopyHtml(src);
-    }
-  }
-
-  function fallbackCopyHtml(src) {
     const ta = document.getElementById('it-index-html-source');
     ta.focus();
     ta.select();
     document.execCommand('copy');
-    alert('Copied APP index.html source to clipboard.');
+    showNotice('Copied', 'Copied APP index.html source to clipboard.');
   }
 
   function downloadAppIndexHtml() {
