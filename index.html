@@ -193,6 +193,28 @@
       color: #334155;
       margin: 10px 0 14px;
     }
+    .merged-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .merged-body {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+      align-items: start;
+    }
+    .merged-subbox {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+    }
     .date-chip-row {
       display: flex;
       flex-wrap: wrap;
@@ -204,7 +226,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #f8fafc;
+      background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 5px 10px;
@@ -213,12 +235,12 @@
     }
     .post-target-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
     .post-target-box {
-      background: #f8fafc;
+      background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 9px 12px;
@@ -226,6 +248,10 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+    }
+    .post-target-box.active-post {
+      border-color: var(--expro);
+      background: #eff6ff;
     }
     .target-pill {
       display: inline-block;
@@ -305,11 +331,10 @@
       <div class="card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
           <h2 style="margin:0;font-size:19px;">PM Assignment & Roster Workbench</h2>
-          <div class="muted">Filter by event, post, or status; adjust Agreed Pay per shift; track Target / Assigned per post; and manage active dates.</div>
+          <div class="muted">Filter by event or status; adjust Agreed Pay per shift; manage post headcount & shift dates.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <select id="pm-event-filter" onchange="renderPmView()" style="width:auto;"></select>
-          <select id="pm-post-filter" onchange="syncPostFilter(this.value)" style="width:auto;"></select>
           <select id="pm-status-filter" onchange="renderPmView()" style="width:auto;">
             <option value="ALL">All Statuses</option>
             <option value="Confirmed">Confirmed</option>
@@ -325,28 +350,36 @@
         </div>
       </div>
 
-      <!-- Post Target / Assigned Summary -->
+      <!-- Merged Post Headcount (Assigned / Target) & Event Shift Dates -->
       <div class="card no-print">
-        <div>
-          <strong style="font-size:14px;">Post Headcount (Assigned / Target)</strong>
-          <span class="muted" style="margin-left:6px;">Confirmed + Backup Pool assigned vs. target per post</span>
-        </div>
-        <div class="post-target-grid" id="pm-post-targets"></div>
-      </div>
-
-      <!-- Daily Event Date Management -->
-      <div class="card no-print">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div class="merged-header">
           <div>
-            <strong style="font-size:14px;">Event Shift Dates</strong>
-            <span class="muted" style="margin-left:6px;">Manage active dates for the selected event</span>
+            <strong style="font-size:14px;">Post Headcount (Assigned / Target) & Event Shift Dates</strong>
+            <div class="muted" id="pm-merged-scope-note">Showing all posts & active dates for the selected event · Headcount and dates can be adjusted anytime</div>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <input type="date" id="pm-new-date-input" value="2026-12-16" style="width:142px;" />
             <button class="btn btn-sm" onclick="addEventDate()">+ Add Date</button>
           </div>
         </div>
-        <div class="date-chip-row" id="pm-event-dates"></div>
+
+        <div class="merged-body">
+          <div class="merged-subbox">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:13px;">Post Headcount (Assigned / Target)</strong>
+              <span class="muted">Confirmed + Backup Pool</span>
+            </div>
+            <div class="post-target-grid" id="pm-post-targets"></div>
+          </div>
+
+          <div class="merged-subbox">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="font-size:13px;" id="pm-dates-heading">Event Shift Dates</strong>
+              <span class="muted">Click × to remove a date</span>
+            </div>
+            <div class="date-chip-row" id="pm-event-dates"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Assignment Table -->
@@ -354,7 +387,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
             <h3 style="margin:0;font-size:15px;">Shift Assignments, Register Interest & Backup Pool</h3>
-            <div class="muted" id="pm-table-scope-label">Showing all posts for the selected event</div>
+            <div class="muted" id="pm-table-scope-label">Showing all posts for the selected event · Agreed Pay can be adjusted per row</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <div style="display:inline-flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:3px 8px;">
@@ -1059,16 +1092,9 @@
     }
 
     const postOptionsHtml = `<option value="ALL">All Posts (Show All)</option>` + posts.map(p => `<option value="${p}">${p}</option>`).join('');
-    const topPostSel = document.getElementById('pm-post-filter');
     const tablePostSel = document.getElementById('pm-table-post-filter');
-    topPostSel.innerHTML = postOptionsHtml;
     tablePostSel.innerHTML = postOptionsHtml;
-    topPostSel.value = activePmPostFilter;
     tablePostSel.value = activePmPostFilter;
-
-    document.getElementById('pm-table-scope-label').textContent = activePmPostFilter === 'ALL'
-      ? 'Showing all posts for the selected event · Agreed Pay can be adjusted per row'
-      : `Filtered to post: ${activePmPostFilter} · Agreed Pay can be adjusted per row`;
 
     postTargets[activeEventId] = postTargets[activeEventId] || {};
     posts.forEach(p => {
@@ -1078,12 +1104,19 @@
       }
     });
 
-    document.getElementById('pm-post-targets').innerHTML = posts.map(p => {
+    const visiblePosts = activePmPostFilter === 'ALL' ? posts : [activePmPostFilter];
+
+    document.getElementById('pm-merged-scope-note').textContent = activePmPostFilter === 'ALL'
+      ? 'All Posts view · Adjust post headcount targets and event shift dates anytime'
+      : `Post view: ${activePmPostFilter} · Showing Post Headcount (Assigned / Target) and Event Shift Dates for ${activePmPostFilter}`;
+
+    document.getElementById('pm-post-targets').innerHTML = visiblePosts.map(p => {
       const assignedCount = assignments.filter(a => a.eventId === activeEventId && a.post === p && a.status !== 'Cancelled' && (a.status === 'Confirmed' || a.isBackup)).length;
       const targetCount = Number(postTargets[activeEventId][p]) || 0;
       const pillClass = assignedCount > targetCount ? 'target-over' : (assignedCount === targetCount && targetCount > 0 ? 'target-full' : 'target-open');
+      const isSelected = activePmPostFilter === p;
       return `
-        <div class="post-target-box" style="cursor:pointer;" onclick="if(event.target.tagName!=='INPUT')syncPostFilter('${p.replace(/'/g, "\\'")}')">
+        <div class="post-target-box ${isSelected ? 'active-post' : ''}" style="cursor:pointer;" onclick="if(event.target.tagName!=='INPUT')syncPostFilter('${isSelected ? 'ALL' : p.replace(/'/g, "\\'")}')">
           <div>
             <div style="font-weight:700;font-size:12.5px;">${p}</div>
             <div style="margin-top:4px;">
@@ -1098,13 +1131,27 @@
       `;
     }).join('');
 
+    document.getElementById('pm-dates-heading').textContent = activePmPostFilter === 'ALL'
+      ? 'Event Shift Dates'
+      : `Event Shift Dates · ${activePmPostFilter}`;
+
     const dates = eventDates[activeEventId] || [];
-    document.getElementById('pm-event-dates').innerHTML = dates.map(d => `
-      <span class="date-chip">
-        <span class="mono">${d}</span>
-        <button type="button" style="border:none;background:none;color:var(--red);font-weight:700;cursor:pointer;" onclick="removeEventDate('${activeEventId}', '${d}')">×</button>
-      </span>
-    `).join('');
+    document.getElementById('pm-event-dates').innerHTML = dates.length ? dates.map(d => {
+      const postDayCount = activePmPostFilter === 'ALL'
+        ? assignments.filter(a => a.eventId === activeEventId && a.date === d && a.status !== 'Cancelled').length
+        : assignments.filter(a => a.eventId === activeEventId && a.post === activePmPostFilter && a.date === d && a.status !== 'Cancelled').length;
+      return `
+        <span class="date-chip">
+          <span class="mono">${d}</span>
+          <span class="muted">(${postDayCount} shift${postDayCount === 1 ? '' : 's'})</span>
+          <button type="button" style="border:none;background:none;color:var(--red);font-weight:700;cursor:pointer;" onclick="removeEventDate('${activeEventId}', '${d}')">×</button>
+        </span>
+      `;
+    }).join('') : `<span class="muted">No event dates set yet. Use + Add Date to add dates.</span>`;
+
+    document.getElementById('pm-table-scope-label').textContent = activePmPostFilter === 'ALL'
+      ? 'Showing all posts for the selected event · Agreed Pay can be adjusted per row'
+      : `Filtered to post: ${activePmPostFilter} · Agreed Pay can be adjusted per row`;
 
     const statusFilter = document.getElementById('pm-status-filter').value;
     let rows = assignments.filter(a => a.eventId === activeEventId);
