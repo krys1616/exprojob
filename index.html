@@ -202,63 +202,63 @@
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border-light);
     }
-    .merged-body {
+    .merged-post-list {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 12px;
       margin-top: 12px;
-      align-items: start;
     }
-    .merged-subbox {
+    .merged-post-card {
       background: #f8fafc;
-      border: 1px solid var(--border-light);
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px;
     }
-    .date-chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-top: 10px;
-    }
-    .date-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .post-target-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .post-target-box {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .post-target-box.active-post {
+    .merged-post-card.active-post {
       border-color: var(--expro);
       background: #eff6ff;
     }
+    .merged-post-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .date-target-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 8px;
+    }
+    .date-target-chip {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .date-chip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .date-chip-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
     .target-pill {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
+      white-space: nowrap;
     }
     .target-open { background: #e0f2fe; color: #0369a1; }
     .target-full { background: #dcfce7; color: #166534; }
@@ -331,7 +331,7 @@
       <div class="card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
           <h2 style="margin:0;font-size:19px;">PM Assignment & Roster Workbench</h2>
-          <div class="muted">Filter by event or status; adjust Agreed Pay per shift; manage post headcount & shift dates.</div>
+          <div class="muted">Filter by event or status; adjust Agreed Pay per shift; manage daily post headcount & shift dates.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <select id="pm-event-filter" onchange="renderPmView()" style="width:auto;"></select>
@@ -350,36 +350,20 @@
         </div>
       </div>
 
-      <!-- Merged Post Headcount (Assigned / Target) & Event Shift Dates -->
+      <!-- Unified Post Headcount (Assigned / Target) & Event Shift Dates Matrix -->
       <div class="card no-print">
         <div class="merged-header">
           <div>
             <strong style="font-size:14px;">Post Headcount (Assigned / Target) & Event Shift Dates</strong>
-            <div class="muted" id="pm-merged-scope-note">Showing all posts & active dates for the selected event · Headcount and dates can be adjusted anytime</div>
+            <div class="muted" id="pm-merged-scope-note">Adjust daily Target headcount per post on site · Add or remove shift dates anytime</div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <input type="date" id="pm-new-date-input" value="2026-12-16" style="width:142px;" />
+            <input type="date" id="pm-new-date-input" value="2026-12-18" style="width:142px;" />
             <button class="btn btn-sm" onclick="addEventDate()">+ Add Date</button>
           </div>
         </div>
 
-        <div class="merged-body">
-          <div class="merged-subbox">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <strong style="font-size:13px;">Post Headcount (Assigned / Target)</strong>
-              <span class="muted">Confirmed + Backup Pool</span>
-            </div>
-            <div class="post-target-grid" id="pm-post-targets"></div>
-          </div>
-
-          <div class="merged-subbox">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <strong style="font-size:13px;" id="pm-dates-heading">Event Shift Dates</strong>
-              <span class="muted">Click × to remove a date</span>
-            </div>
-            <div class="date-chip-row" id="pm-event-dates"></div>
-          </div>
-        </div>
+        <div class="merged-post-list" id="pm-merged-post-dates"></div>
       </div>
 
       <!-- Assignment Table -->
@@ -534,7 +518,7 @@
                 <option value="VIP Lounge">VIP Lounge</option>
               </select>
             </div>
-            <div><label>Target Headcount *</label><input type="number" id="pub-required-staff" value="5" min="1" required /></div>
+            <div><label>Default Daily Target Headcount *</label><input type="number" id="pub-required-staff" value="5" min="1" required /></div>
           </div>
 
           <div style="margin-top:10px;">
@@ -795,13 +779,14 @@
     'EVT-2026-002': ['2026-12-18']
   };
 
-  let postTargets = {
+  // Per-event -> per-post -> per-date target headcount (supports varying targets per date on site)
+  let postDateTargets = {
     'EVT-2026-001': {
-      'Event Supervisor': 2,
-      'Registration & VIP Check-in': 4
+      'Event Supervisor': { '2026-12-15': 2, '2026-12-16': 2, '2026-12-17': 1 },
+      'Registration & VIP Check-in': { '2026-12-15': 4, '2026-12-16': 4, '2026-12-17': 3 }
     },
     'EVT-2026-002': {
-      'Gala Hostess': 3
+      'Gala Hostess': { '2026-12-18': 3 }
     }
   };
 
@@ -1074,6 +1059,20 @@
     document.getElementById('pm-workbench-view').classList.remove('hidden');
   }
 
+  function ensurePostDateTargets(evId, posts, dates) {
+    postDateTargets[evId] = postDateTargets[evId] || {};
+    posts.forEach(p => {
+      postDateTargets[evId][p] = postDateTargets[evId][p] || {};
+      const jobMatch = jobs.find(j => j.eventId === evId && j.post === p);
+      const defaultTarget = jobMatch ? Number(jobMatch.requiredStaff) || 2 : 2;
+      dates.forEach(d => {
+        if (postDateTargets[evId][p][d] === undefined) {
+          postDateTargets[evId][p][d] = defaultTarget;
+        }
+      });
+    });
+  }
+
   function renderPmView() {
     const evSel = document.getElementById('pm-event-filter');
     const curEv = evSel.value || 'EVT-2026-001';
@@ -1096,58 +1095,59 @@
     tablePostSel.innerHTML = postOptionsHtml;
     tablePostSel.value = activePmPostFilter;
 
-    postTargets[activeEventId] = postTargets[activeEventId] || {};
-    posts.forEach(p => {
-      if (postTargets[activeEventId][p] === undefined) {
-        const jobMatch = jobs.find(j => j.eventId === activeEventId && j.post === p);
-        postTargets[activeEventId][p] = jobMatch ? Number(jobMatch.requiredStaff) || 3 : 3;
-      }
-    });
+    const dates = eventDates[activeEventId] || [];
+    ensurePostDateTargets(activeEventId, posts, dates);
 
     const visiblePosts = activePmPostFilter === 'ALL' ? posts : [activePmPostFilter];
 
     document.getElementById('pm-merged-scope-note').textContent = activePmPostFilter === 'ALL'
-      ? 'All Posts view · Adjust post headcount targets and event shift dates anytime'
-      : `Post view: ${activePmPostFilter} · Showing Post Headcount (Assigned / Target) and Event Shift Dates for ${activePmPostFilter}`;
+      ? 'All Posts view · Adjust per-date Target headcount on site or add/remove shift dates'
+      : `Post view: ${activePmPostFilter} · Adjust daily Target headcount or shift dates for ${activePmPostFilter}`;
 
-    document.getElementById('pm-post-targets').innerHTML = visiblePosts.map(p => {
-      const assignedCount = assignments.filter(a => a.eventId === activeEventId && a.post === p && a.status !== 'Cancelled' && (a.status === 'Confirmed' || a.isBackup)).length;
-      const targetCount = Number(postTargets[activeEventId][p]) || 0;
-      const pillClass = assignedCount > targetCount ? 'target-over' : (assignedCount === targetCount && targetCount > 0 ? 'target-full' : 'target-open');
+    document.getElementById('pm-merged-post-dates').innerHTML = visiblePosts.map(p => {
       const isSelected = activePmPostFilter === p;
-      return `
-        <div class="post-target-box ${isSelected ? 'active-post' : ''}" style="cursor:pointer;" onclick="if(event.target.tagName!=='INPUT')syncPostFilter('${isSelected ? 'ALL' : p.replace(/'/g, "\\'")}')">
-          <div>
-            <div style="font-weight:700;font-size:12.5px;">${p}</div>
-            <div style="margin-top:4px;">
-              <span class="target-pill ${pillClass}">${assignedCount} / ${targetCount} Assigned</span>
+      const totalAssigned = assignments.filter(a => a.eventId === activeEventId && a.post === p && a.status !== 'Cancelled' && (a.status === 'Confirmed' || a.isBackup)).length;
+      const totalTarget = dates.reduce((sum, d) => sum + (Number(postDateTargets[activeEventId][p][d]) || 0), 0);
+
+      const dateChipsHtml = dates.length ? dates.map(d => {
+        const dayAssigned = assignments.filter(a => a.eventId === activeEventId && a.post === p && a.date === d && a.status !== 'Cancelled' && (a.status === 'Confirmed' || a.isBackup)).length;
+        const dayTarget = Number(postDateTargets[activeEventId][p][d]) || 0;
+        const pillClass = dayAssigned > dayTarget ? 'target-over' : (dayAssigned === dayTarget && dayTarget > 0 ? 'target-full' : 'target-open');
+        const safePost = p.replace(/'/g, "\\'");
+
+        return `
+          <div class="date-target-chip">
+            <div class="date-chip-top">
+              <span class="mono" style="font-weight:700;font-size:12px;">${d}</span>
+              <button type="button" title="Remove date ${d}" style="border:none;background:none;color:var(--red);font-weight:700;cursor:pointer;padding:0 2px;font-size:14px;line-height:1;" onclick="removeEventDate('${activeEventId}', '${d}')">×</button>
+            </div>
+            <div class="date-chip-bottom">
+              <span class="target-pill ${pillClass}">${dayAssigned} / ${dayTarget} Assigned</span>
+              <div style="display:inline-flex;align-items:center;gap:4px;">
+                <span class="muted" style="font-size:11px;">Target</span>
+                <input type="number" min="0" value="${dayTarget}" onchange="updatePostDateTarget('${activeEventId}', '${safePost}', '${d}', this.value)" style="width:48px;padding:3px 5px;text-align:center;font-weight:700;" />
+              </div>
             </div>
           </div>
-          <div style="width:68px;">
-            <label style="font-size:11px;margin-bottom:2px;">Target</label>
-            <input type="number" min="0" value="${targetCount}" onchange="updatePostTarget('${activeEventId}', '${p.replace(/'/g, "\\'")}', this.value)" style="padding:4px 6px;" />
+        `;
+      }).join('') : `<span class="muted">No shift dates set yet. Use + Add Date above.</span>`;
+
+      const safePostTitle = p.replace(/'/g, "\\'");
+      return `
+        <div class="merged-post-card ${isSelected ? 'active-post' : ''}">
+          <div class="merged-post-top">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:13.5px;cursor:pointer;color:var(--text);" onclick="syncPostFilter('${isSelected ? 'ALL' : safePostTitle}')">${p}</strong>
+              <span class="badge" style="background:#e2e8f0;color:#1e293b;">Total Shifts: ${totalAssigned} / ${totalTarget}</span>
+            </div>
+            <span class="muted">Confirmed + Backup Pool per date</span>
+          </div>
+          <div class="date-target-grid">
+            ${dateChipsHtml}
           </div>
         </div>
       `;
     }).join('');
-
-    document.getElementById('pm-dates-heading').textContent = activePmPostFilter === 'ALL'
-      ? 'Event Shift Dates'
-      : `Event Shift Dates · ${activePmPostFilter}`;
-
-    const dates = eventDates[activeEventId] || [];
-    document.getElementById('pm-event-dates').innerHTML = dates.length ? dates.map(d => {
-      const postDayCount = activePmPostFilter === 'ALL'
-        ? assignments.filter(a => a.eventId === activeEventId && a.date === d && a.status !== 'Cancelled').length
-        : assignments.filter(a => a.eventId === activeEventId && a.post === activePmPostFilter && a.date === d && a.status !== 'Cancelled').length;
-      return `
-        <span class="date-chip">
-          <span class="mono">${d}</span>
-          <span class="muted">(${postDayCount} shift${postDayCount === 1 ? '' : 's'})</span>
-          <button type="button" style="border:none;background:none;color:var(--red);font-weight:700;cursor:pointer;" onclick="removeEventDate('${activeEventId}', '${d}')">×</button>
-        </span>
-      `;
-    }).join('') : `<span class="muted">No event dates set yet. Use + Add Date to add dates.</span>`;
 
     document.getElementById('pm-table-scope-label').textContent = activePmPostFilter === 'ALL'
       ? 'Showing all posts for the selected event · Agreed Pay can be adjusted per row'
@@ -1258,9 +1258,10 @@
     }).join('');
   }
 
-  function updatePostTarget(evId, post, val) {
-    postTargets[evId] = postTargets[evId] || {};
-    postTargets[evId][post] = Math.max(0, Number(val) || 0);
+  function updatePostDateTarget(evId, post, dateStr, val) {
+    postDateTargets[evId] = postDateTargets[evId] || {};
+    postDateTargets[evId][post] = postDateTargets[evId][post] || {};
+    postDateTargets[evId][post][dateStr] = Math.max(0, Number(val) || 0);
     renderPmView();
   }
 
@@ -1278,6 +1279,11 @@
 
   function removeEventDate(evId, d) {
     eventDates[evId] = (eventDates[evId] || []).filter(x => x !== d);
+    if (postDateTargets[evId]) {
+      Object.keys(postDateTargets[evId]).forEach(p => {
+        delete postDateTargets[evId][p][d];
+      });
+    }
     renderPmView();
   }
 
@@ -1299,10 +1305,16 @@
     if (!row) return;
     const nextDate = new Date(row.date);
     nextDate.setDate(nextDate.getDate() + 1);
+    const nextDateStr = nextDate.toISOString().slice(0, 10);
+    eventDates[row.eventId] = eventDates[row.eventId] || [];
+    if (!eventDates[row.eventId].includes(nextDateStr)) {
+      eventDates[row.eventId].push(nextDateStr);
+      eventDates[row.eventId].sort();
+    }
     assignments.push({
       ...row,
       id: 'ASN-' + Date.now(),
-      date: nextDate.toISOString().slice(0, 10),
+      date: nextDateStr,
       status: 'Pending'
     });
     renderPmView();
@@ -1373,6 +1385,12 @@
       return;
     }
 
+    eventDates[evId] = eventDates[evId] || [];
+    if (!eventDates[evId].includes(date)) {
+      eventDates[evId].push(date);
+      eventDates[evId].sort();
+    }
+
     assignments.push({
       id: 'ASN-' + Date.now(),
       eventId: evId,
@@ -1415,12 +1433,20 @@
     const staffId = document.getElementById('bk-staff').value;
     const t = masterTalent.find(x => x.staffId === staffId);
     const payVal = Number(document.getElementById('bk-pay').value);
+    const dateVal = document.getElementById('bk-date').value;
+
+    eventDates[evId] = eventDates[evId] || [];
+    if (!eventDates[evId].includes(dateVal)) {
+      eventDates[evId].push(dateVal);
+      eventDates[evId].sort();
+    }
+
     assignments.push({
       id: 'ASN-' + Date.now(),
       eventId: evId,
       eventName: evName,
       staffId,
-      date: document.getElementById('bk-date').value,
+      date: dateVal,
       shift: document.getElementById('bk-shift').value.trim(),
       zone: document.getElementById('bk-zone').value,
       post: document.getElementById('bk-post').value.trim(),
@@ -1540,9 +1566,13 @@
       description: document.getElementById('pub-desc').value.trim()
     });
     eventDates[eventId] = eventDates[eventId] || [];
-    if (!eventDates[eventId].includes(startDate)) eventDates[eventId].push(startDate);
-    postTargets[eventId] = postTargets[eventId] || {};
-    postTargets[eventId][postTitle] = targetCount;
+    if (!eventDates[eventId].includes(startDate)) {
+      eventDates[eventId].push(startDate);
+      eventDates[eventId].sort();
+    }
+    postDateTargets[eventId] = postDateTargets[eventId] || {};
+    postDateTargets[eventId][postTitle] = postDateTargets[eventId][postTitle] || {};
+    postDateTargets[eventId][postTitle][startDate] = targetCount;
 
     alert(`Published "${eventName}" (${postTitle}) to Job Board.`);
     switchPortal('jobs');
