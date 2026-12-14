@@ -300,6 +300,96 @@
     }
     .muted { color: var(--muted); font-size: 12px; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Mobile Full-Screen Card Layout (Zero Horizontal Scroll <= 768px) */
+    @media (max-width: 768px) {
+      header {
+        padding: 10px 14px;
+      }
+      .container {
+        padding: 12px 12px 24px;
+      }
+      .card {
+        padding: 13px 12px;
+      }
+      .merged-post-list {
+        grid-template-columns: 1fr;
+      }
+      .date-target-grid {
+        grid-template-columns: 1fr;
+      }
+      .table-wrap {
+        overflow-x: visible;
+      }
+      table.mobile-stack-table,
+      table.mobile-stack-table thead,
+      table.mobile-stack-table tbody,
+      table.mobile-stack-table th,
+      table.mobile-stack-table td,
+      table.mobile-stack-table tr {
+        display: block;
+        width: 100%;
+      }
+      table.mobile-stack-table thead {
+        display: none;
+      }
+      table.mobile-stack-table tr {
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      }
+      table.mobile-stack-table td {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--border-light);
+        max-width: 100% !important;
+        white-space: normal !important;
+      }
+      table.mobile-stack-table td:last-child {
+        border-bottom: none;
+        padding-bottom: 2px;
+      }
+      table.mobile-stack-table td[data-label]::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #475569;
+      }
+      table.mobile-stack-table td input,
+      table.mobile-stack-table td select {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        font-size: 13.5px;
+        padding: 8px 10px;
+      }
+      table.mobile-stack-table td .pay-input-wrap {
+        width: 100%;
+      }
+      table.mobile-stack-table td .pay-input-wrap input {
+        flex: 1;
+        text-align: left;
+      }
+      table.mobile-stack-table td .mobile-btn-row {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+      }
+      table.mobile-stack-table td .mobile-btn-row .btn {
+        flex: 1;
+        justify-content: center;
+        padding: 8px 10px;
+      }
+    }
+
     @media print {
       header, .no-print { display: none !important; }
       body { background: #ffffff; }
@@ -398,7 +488,7 @@
             <button class="btn btn-sm" onclick="openBackupModal()">+ Add Backup Pool Staff</button>
           </div>
         </div>
-        <table class="pm-table">
+        <table class="pm-table mobile-stack-table">
           <thead>
             <tr>
               <th>Event</th>
@@ -556,7 +646,7 @@
           <h3 style="margin:0;font-size:16px;">New Applicant 15-Min Interview Queue (Asia/Hong_Kong · UTC+8)</h3>
           <div class="muted">Managed under exprohk.admin@gmail.com · Calendar updates & reminders are sent to each applicant's email.</div>
         </div>
-        <table>
+        <table class="mobile-stack-table">
           <thead>
             <tr>
               <th>Applicant Name</th>
@@ -1004,7 +1094,26 @@
     switchAdminTab('talent');
   }
 
+  function autoLockOtherPortals(activeRole) {
+    if (activeRole !== 'pm' && unlocked.pm) {
+      unlocked.pm = false;
+      document.getElementById('lock-pm').textContent = '🔒';
+      backToPmWorkbench();
+    }
+    if (activeRole !== 'admin' && (unlocked.admin || unlocked.it)) {
+      unlocked.admin = false;
+      unlocked.it = false;
+      document.getElementById('lock-admin').textContent = '🔒';
+      document.getElementById('lock-it').textContent = '🔒';
+      ['talent', 'publish', 'interviews', 'it'].forEach(t => {
+        document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== 'talent');
+        document.getElementById(`subtab-btn-${t}`).classList.toggle('active', t === 'talent');
+      });
+    }
+  }
+
   function switchPortal(role) {
+    autoLockOtherPortals(role);
     ['jobs', 'pm', 'admin'].forEach(p => {
       document.getElementById(`portal-${p}`).classList.toggle('hidden', p !== role);
       document.getElementById(`nav-${p}`).classList.toggle('active', p === role);
@@ -1019,6 +1128,10 @@
   }
 
   function switchAdminTab(tab) {
+    if (tab !== 'it' && unlocked.it) {
+      unlocked.it = false;
+      document.getElementById('lock-it').textContent = '🔒';
+    }
     ['talent', 'publish', 'interviews', 'it'].forEach(t => {
       document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
       document.getElementById(`subtab-btn-${t}`).classList.toggle('active', t === tab);
@@ -1270,39 +1383,39 @@
       const t = masterTalent.find(x => x.staffId === a.staffId) || { name: 'Unknown', status: 'Inactive' };
       return `
         <tr>
-          <td style="max-width:130px;font-size:12px;">
+          <td data-label="Event" style="max-width:130px;font-size:12px;">
             <strong>${a.eventName}</strong>
             ${a.isBackup ? '<div><span class="badge" style="background:#fef3c7;color:#92400e;">Backup Pool</span></div>' : ''}
             ${a.directAssigned ? '<div><span class="badge" style="background:#e0f2fe;color:#0369a1;">Direct Assign</span></div>' : ''}
           </td>
-          <td style="max-width:170px;"><strong>${a.staffId}</strong> · ${t.name}</td>
-          <td class="nowrap"><input type="date" value="${a.date}" onchange="updateAssignment('${a.id}', 'date', this.value)" style="width:122px;padding:5px 6px;" /></td>
-          <td class="nowrap"><input type="text" value="${a.shift}" onchange="updateAssignment('${a.id}', 'shift', this.value)" style="width:94px;padding:5px 6px;" class="mono" /></td>
-          <td>
+          <td data-label="StaffID & Name" style="max-width:170px;"><strong>${a.staffId}</strong> · ${t.name}</td>
+          <td data-label="Date" class="nowrap"><input type="date" value="${a.date}" onchange="updateAssignment('${a.id}', 'date', this.value)" style="width:122px;padding:5px 6px;" /></td>
+          <td data-label="Shift" class="nowrap"><input type="text" value="${a.shift}" onchange="updateAssignment('${a.id}', 'shift', this.value)" style="width:94px;padding:5px 6px;" class="mono" /></td>
+          <td data-label="Location">
             <select onchange="updateAssignment('${a.id}', 'zone', this.value)">
               ${locationOptions.map(loc => `<option value="${loc}" ${a.zone === loc ? 'selected' : ''}>${loc}</option>`).join('')}
             </select>
           </td>
-          <td>
+          <td data-label="Post">
             <select onchange="updateAssignment('${a.id}', 'post', this.value)">
               ${allPostOptions.map(p => `<option value="${p}" ${a.post === p ? 'selected' : ''}>${p}</option>`).join('')}
             </select>
           </td>
-          <td class="mono nowrap">
+          <td data-label="Agreed Pay" class="mono nowrap">
             <div class="pay-input-wrap">
               <span>$</span>
               <input type="number" min="0" step="1" value="${a.agreedPay ?? ''}" onchange="updateAgreedPay('${a.id}', this.value)" title="Adjust Agreed Pay (HK$/hr)" />
               <span class="muted">/hr</span>
             </div>
           </td>
-          <td>
+          <td data-label="Status">
             <select class="row-status-${a.status}" onchange="updateAssignment('${a.id}', 'status', this.value)">
               <option value="Confirmed" ${a.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
               <option value="Pending" ${a.status === 'Pending' ? 'selected' : ''}>Pending</option>
               <option value="Cancelled" ${a.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
             </select>
           </td>
-          <td>
+          <td data-label="Rating">
             <select onchange="rateAssignment('${a.id}', this.value)" style="min-width:92px;max-width:105px;">
               <option value="">Rate...</option>
               <option value="5" ${a.shiftRating == 5 ? 'selected' : ''}>5.0 ★</option>
@@ -1311,9 +1424,11 @@
               <option value="2" ${a.shiftRating == 2 ? 'selected' : ''}>2.0 ★ (&lt;2.5)</option>
             </select>
           </td>
-          <td class="nowrap">
-            <button class="btn btn-sm" onclick="duplicateDayRow('${a.id}')">+ Day</button>
-            <button class="btn btn-danger btn-sm" onclick="updateAssignment('${a.id}', 'status', 'Cancelled')">× Cancel</button>
+          <td data-label="Actions" class="nowrap">
+            <div class="mobile-btn-row">
+              <button class="btn btn-sm" onclick="duplicateDayRow('${a.id}')">+ Day</button>
+              <button class="btn btn-danger btn-sm" onclick="updateAssignment('${a.id}', 'status', 'Cancelled')">× Cancel</button>
+            </div>
           </td>
         </tr>
       `;
@@ -1685,21 +1800,21 @@
       const slotOptions = [...new Set([iv.slot, ...INTERVIEW_SLOTS_UTC8])];
       return `
         <tr>
-          <td class="nowrap"><strong>${iv.name}</strong></td>
-          <td class="mono nowrap">+${iv.cc} ${iv.wa}</td>
-          <td class="nowrap"><input type="email" value="${iv.email || ''}" onchange="ivEmail('${iv.id}', this.value)" placeholder="applicant@email.com" style="min-width:170px;max-width:210px;padding:5px 7px;" /></td>
-          <td class="nowrap">
+          <td data-label="Applicant Name" class="nowrap"><strong>${iv.name}</strong></td>
+          <td data-label="WhatsApp" class="mono nowrap">+${iv.cc} ${iv.wa}</td>
+          <td data-label="Email" class="nowrap"><input type="email" value="${iv.email || ''}" onchange="ivEmail('${iv.id}', this.value)" placeholder="applicant@email.com" style="min-width:170px;max-width:210px;padding:5px 7px;" /></td>
+          <td data-label="15-Min Slot (UTC+8)" class="nowrap">
             <select onchange="ivSlot('${iv.id}', this.value)" class="mono" style="min-width:190px;max-width:225px;">
               ${slotOptions.map(s => `<option value="${s}" ${iv.slot === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </td>
-          <td>
+          <td data-label="Format (HR)">
             <select onchange="ivFormat('${iv.id}', this.value)" style="min-width:95px;">
               <option ${iv.format === 'Phone' ? 'selected' : ''}>Phone</option>
               <option ${iv.format === 'Video' ? 'selected' : ''}>Video</option>
             </select>
           </td>
-          <td>
+          <td data-label="Outcome">
             <select onchange="ivOutcome('${iv.id}', this.value)" style="min-width:118px;">
               <option ${iv.outcome === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
               <option ${iv.outcome === 'Passed' ? 'selected' : ''}>Passed</option>
@@ -1707,7 +1822,11 @@
               <option ${iv.outcome === 'Reschedule' ? 'selected' : ''}>Reschedule</option>
             </select>
           </td>
-          <td class="nowrap"><button class="btn btn-primary btn-sm" onclick="promoteCandidate('${iv.id}')">Sync Passed to Jotform</button></td>
+          <td data-label="Action" class="nowrap">
+            <div class="mobile-btn-row">
+              <button class="btn btn-primary btn-sm" onclick="promoteCandidate('${iv.id}')">Sync Passed to Jotform</button>
+            </div>
+          </td>
         </tr>
       `;
     }).join('');
