@@ -555,33 +555,14 @@
     </div>
 
     <div class="subtabs">
-      <button class="subtab active" id="subtab-btn-talent" onclick="switchAdminTab('talent')">1. Master.Talent (Jotform Sync)</button>
-      <button class="subtab" id="subtab-btn-publish" onclick="switchAdminTab('publish')">2. Publish Event & Job Opening</button>
-      <button class="subtab" id="subtab-btn-interviews" onclick="switchAdminTab('interviews')">3. Interview Queue (UTC+8)</button>
+      <button class="subtab active" id="subtab-btn-publish" onclick="switchAdminTab('publish')">1. Publish Event & Job Opening</button>
+      <button class="subtab" id="subtab-btn-interviews" onclick="switchAdminTab('interviews')">2. Interview Queue (UTC+8)</button>
+      <button class="subtab" id="subtab-btn-talent" onclick="switchAdminTab('talent')">3. Master.Talent (Jotform Sync)</button>
       <button class="subtab" id="subtab-btn-it" onclick="requestItTab()">4. IT Support <span id="lock-it">🔒</span></button>
     </div>
 
-    <!-- Sub-Tab 1: Master.Talent via Jotform Sync Only -->
-    <div id="admin-tab-talent">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-          <div>
-            <h3 style="margin:0 0 4px;font-size:16px;">Master.Talent Directory — Managed in Jotform</h3>
-            <div class="muted">Staff directory & bank/status updates are viewed and edited in Jotform, with two-way sync between Jotform and this APP.</div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a class="btn btn-sm" href="https://www.jotform.com/" target="_blank" rel="noopener noreferrer">Open Master.Talent in Jotform ↗</a>
-            <button class="btn btn-primary btn-sm" onclick="syncJotformTwoWay()">Sync Now (Jotform ↔ APP)</button>
-          </div>
-        </div>
-        <div id="jotform-sync-status" class="muted" style="margin-top:10px;">
-          Last Sync: Ready · Synced records in memory: <strong id="synced-talent-count">5</strong> (Directory view hidden in APP)
-        </div>
-      </div>
-    </div>
-
-    <!-- Sub-Tab 2: Publish Event & Job Opening -->
-    <div id="admin-tab-publish" class="hidden">
+    <!-- Sub-Tab 1: Publish Event & Job Opening -->
+    <div id="admin-tab-publish">
       <div class="card">
         <h3 style="margin-top:0;font-size:16px;">Publish Event & Job Opening</h3>
         <form onsubmit="publishJobOpening(event)">
@@ -639,12 +620,17 @@
       </div>
     </div>
 
-    <!-- Sub-Tab 3: Interview Queue (With Email + Editable 15-Min UTC+8 Slots) -->
+    <!-- Sub-Tab 2: Interview Queue (With HR Google Calendar Sync + Editable 15-Min UTC+8 Slots) -->
     <div id="admin-tab-interviews" class="hidden">
       <div class="card table-wrap">
-        <div style="margin-bottom:10px;">
-          <h3 style="margin:0;font-size:16px;">New Applicant 15-Min Interview Queue (Asia/Hong_Kong · UTC+8)</h3>
-          <div class="muted">Managed under exprohk.admin@gmail.com · Calendar updates & reminders are sent to each applicant's email.</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;font-size:16px;">New Applicant 15-Min Interview Queue (Asia/Hong_Kong · UTC+8)</h3>
+            <div class="muted" id="hr-cal-sync-status">Connected to HR Google Calendar (<span class="mono">exprohk.admin@gmail.com</span>) · Showing open 15-min slots across the next 7 HK working days (Mon–Fri, excl. HK Public Holidays).</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="syncHrGoogleCalendar(true)">Sync HR Calendar</button>
+          </div>
         </div>
         <table class="mobile-stack-table">
           <thead>
@@ -660,6 +646,25 @@
           </thead>
           <tbody id="interview-tbody"></tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- Sub-Tab 3: Master.Talent via Jotform Sync Only -->
+    <div id="admin-tab-talent" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h3 style="margin:0 0 4px;font-size:16px;">Master.Talent Directory — Managed in Jotform</h3>
+            <div class="muted">Staff directory & bank/status updates are viewed and edited in Jotform, with two-way sync between Jotform and this APP.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-sm" href="https://www.jotform.com/" target="_blank" rel="noopener noreferrer">Open Master.Talent in Jotform ↗</a>
+            <button class="btn btn-primary btn-sm" onclick="syncJotformTwoWay()">Sync Now (Jotform ↔ APP)</button>
+          </div>
+        </div>
+        <div id="jotform-sync-status" class="muted" style="margin-top:10px;">
+          Last Sync: Ready · Synced records in memory: <strong id="synced-talent-count">5</strong> (Directory view hidden in APP)
+        </div>
       </div>
     </div>
 
@@ -767,7 +772,7 @@
 <div id="interview-modal" class="modal-backdrop hidden">
   <div class="modal">
     <h3 style="margin-top:0;">New Talent Registration & 15-Min Interview</h3>
-    <p class="muted">Time Zone: Asia/Hong_Kong (UTC+8) · <span style="text-decoration:line-through;">Format assigned by HR</span> · Calendar updates sent by email</p>
+    <p class="muted">Time Zone: Asia/Hong_Kong (UTC+8) · Calendar updates sent by email</p>
     <form onsubmit="submitInterviewBooking(event)">
       <div class="grid-3" style="grid-template-columns:1fr 1fr 1fr;">
         <div><label>English Name *</label><input type="text" id="iv-eng" required /></div>
@@ -801,8 +806,9 @@
         <input type="email" id="iv-email" required placeholder="e.g. applicant@example.com" />
       </div>
       <div style="margin-top:10px;">
-        <label>15-Minute Interview Slot (UTC+8)</label>
-        <select id="iv-slot"></select>
+        <label>15-Minute Interview Slot (UTC+8 · Next 7 HK Working Days)</label>
+        <select id="iv-slot" required></select>
+        <div class="muted" id="iv-slot-window-note" style="margin-top:4px;"></div>
       </div>
       <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn" onclick="document.getElementById('interview-modal').classList.add('hidden')">Cancel</button>
@@ -943,14 +949,119 @@
     document.getElementById('msg-modal').classList.add('hidden');
   }
 
-  const INTERVIEW_SLOTS_UTC8 = [
-    '2026-12-15 10:30 - 10:45 (UTC+8)',
-    '2026-12-15 10:45 - 11:00 (UTC+8)',
-    '2026-12-15 11:00 - 11:15 (UTC+8)',
-    '2026-12-15 14:30 - 14:45 (UTC+8)',
-    '2026-12-15 15:00 - 15:15 (UTC+8)',
-    '2026-12-15 15:30 - 15:45 (UTC+8)'
+  /* HR GOOGLE CALENDAR (exprohk.admin@gmail.com) & HK 7-WORKING-DAY SLOT ENGINE */
+  const HR_CALENDAR_EMAIL = 'exprohk.admin@gmail.com';
+  const HK_PUBLIC_HOLIDAYS = new Set([
+    // 2026 Official Hong Kong General Holidays
+    '2026-01-01', '2026-02-17', '2026-02-18', '2026-02-19', '2026-04-03',
+    '2026-04-04', '2026-04-06', '2026-04-07', '2026-05-01', '2026-05-25',
+    '2026-06-19', '2026-07-01', '2026-09-26', '2026-10-01', '2026-10-19',
+    '2026-12-25', '2026-12-26',
+    // 2027 Official Hong Kong General Holidays
+    '2027-01-01', '2027-02-06', '2027-02-08', '2027-02-09', '2027-03-26',
+    '2027-03-27', '2027-03-29', '2027-04-05', '2027-05-01', '2027-05-13',
+    '2027-06-09', '2027-07-01', '2027-09-16', '2027-10-01', '2027-10-08',
+    '2027-12-25', '2027-12-27'
+  ]);
+
+  const DAILY_HR_INTERVIEW_WINDOWS = [
+    '10:30 - 10:45',
+    '10:45 - 11:00',
+    '11:00 - 11:15',
+    '14:30 - 14:45',
+    '15:00 - 15:15',
+    '15:30 - 15:45'
   ];
+
+  function getHkTodayDateStr() {
+    // Format current date strictly in Asia/Hong_Kong (UTC+8)
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Hong_Kong',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+    const y = parts.find(p => p.type === 'year').value;
+    const m = parts.find(p => p.type === 'month').value;
+    const d = parts.find(p => p.type === 'day').value;
+    return `${y}-${m}-${d}`;
+  }
+
+  function isHkWorkingDay(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    const dayOfWeek = dt.getUTCDay(); // 0 = Sun, 6 = Sat
+    if (dayOfWeek === 0 || dayOfWeek === 6) return false;
+    if (HK_PUBLIC_HOLIDAYS.has(dateStr)) return false;
+    return true;
+  }
+
+  function getNextHkWorkingDays(count = 7, startFromStr = getHkTodayDateStr()) {
+    const workingDays = [];
+    const [y, m, d] = startFromStr.split('-').map(Number);
+    const cursor = new Date(Date.UTC(y, m - 1, d));
+    // Count forward from the request date, collecting 7 HK working days (Mon-Fri, non-HK holiday)
+    while (workingDays.length < count) {
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+      const iso = cursor.toISOString().slice(0, 10);
+      if (isHkWorkingDay(iso)) {
+        workingDays.push(iso);
+      }
+    }
+    return workingDays;
+  }
+
+  // Simulated busy blocks already on exprohk.admin@gmail.com Google Calendar (e.g., internal HR meetings)
+  let hrCalendarExternalBusySlots = new Set();
+
+  function seedHrCalendarExternalBusy() {
+    const days = getNextHkWorkingDays(7);
+    hrCalendarExternalBusySlots = new Set();
+    if (days[0]) hrCalendarExternalBusySlots.add(`${days[0]} 11:00 - 11:15 (UTC+8)`);
+    if (days[2]) hrCalendarExternalBusySlots.add(`${days[2]} 14:30 - 14:45 (UTC+8)`);
+  }
+
+  function getBookedInterviewSlots(excludeInterviewId = null) {
+    const busy = new Set(hrCalendarExternalBusySlots);
+    interviews.forEach(iv => {
+      if (iv.id !== excludeInterviewId && iv.outcome !== 'Not Selected' && iv.slot) {
+        busy.add(iv.slot);
+      }
+    });
+    return busy;
+  }
+
+  function getAvailableHrCalendarSlots(excludeInterviewId = null) {
+    const workingDays = getNextHkWorkingDays(7);
+    const busy = getBookedInterviewSlots(excludeInterviewId);
+    const openSlots = [];
+    workingDays.forEach(day => {
+      DAILY_HR_INTERVIEW_WINDOWS.forEach(win => {
+        const label = `${day} ${win} (UTC+8)`;
+        if (!busy.has(label)) {
+          openSlots.push(label);
+        }
+      });
+    });
+    return openSlots;
+  }
+
+  function syncHrGoogleCalendar(notify = false) {
+    const days = getNextHkWorkingDays(7);
+    const openSlots = getAvailableHrCalendarSlots();
+    const statusEl = document.getElementById('hr-cal-sync-status');
+    const nowTime = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Hong_Kong', hour: '2-digit', minute: '2-digit' });
+    if (statusEl && days.length) {
+      statusEl.innerHTML = `Synced with HR Google Calendar (<span class="mono">${HR_CALENDAR_EMAIL}</span>) at ${nowTime} HKT · Window: <strong>${days[0]}</strong> to <strong>${days[days.length - 1]}</strong> (7 HK working days, excl. Sat/Sun & HK Holidays) · <strong>${openSlots.length}</strong> open slots available.`;
+    }
+    renderInterviews();
+    if (notify) {
+      showNotice(
+        'HR Google Calendar Synced',
+        `Synchronized with ${HR_CALENDAR_EMAIL} (Asia/Hong_Kong). ${openSlots.length} open 15-minute slots available between ${days[0]} and ${days[days.length - 1]} (excluding weekends & Hong Kong Public Holidays).`
+      );
+    }
+  }
 
   let masterTalent = [
     { staffId: 'EXP-001', name: 'Sarah WONG Wing Sze', cc: '852', wa: '91234567', email: 'sarah.wong@example.com', status: 'Active', rating: 4.8, rate: 120 },
@@ -1025,9 +1136,12 @@
     { id: 'ASN-2', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-002', date: '2026-12-15', shift: '08:30-17:30', zone: 'Hall 1', post: 'Registration & VIP Check-in', agreedPay: 90, status: 'Pending', shiftRating: '', isBackup: false }
   ];
 
+  seedHrCalendarExternalBusy();
+  const initialWorkingDays = getNextHkWorkingDays(7);
+
   let interviews = [
-    { id: 'IV-1', name: 'Krystal CHEUNG Krystal', cc: '852', wa: '62016683', email: 'krystal.cheung@example.com', slot: '2026-12-15 10:30 - 10:45 (UTC+8)', format: 'Phone', outcome: 'Scheduled' },
-    { id: 'IV-2', name: 'Chloe CHEUNG Mei Ling', cc: '852', wa: '92345678', email: 'chloe.cheung@example.com', slot: '2026-12-15 10:30 - 10:45 (UTC+8)', format: 'Video', outcome: 'Scheduled' }
+    { id: 'IV-1', name: 'Krystal CHEUNG Krystal', cc: '852', wa: '62016683', email: 'krystal.cheung@example.com', slot: `${initialWorkingDays[0]} 10:30 - 10:45 (UTC+8)`, format: 'Phone', outcome: 'Scheduled' },
+    { id: 'IV-2', name: 'Chloe CHEUNG Mei Ling', cc: '852', wa: '92345678', email: 'chloe.cheung@example.com', slot: `${initialWorkingDays[0]} 10:45 - 11:00 (UTC+8)`, format: 'Video', outcome: 'Scheduled' }
   ];
 
   const cleanPhone = raw => String(raw || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
@@ -1082,7 +1196,7 @@
     if (role === 'admin') {
       unlocked.it = false;
       document.getElementById('lock-it').textContent = '🔒';
-      switchAdminTab('talent');
+      switchAdminTab('publish');
     }
     if (role === 'pm') backToPmWorkbench();
     switchPortal('jobs');
@@ -1091,7 +1205,7 @@
   function lockItTab() {
     unlocked.it = false;
     document.getElementById('lock-it').textContent = '🔒';
-    switchAdminTab('talent');
+    switchAdminTab('publish');
   }
 
   function autoLockOtherPortals(activeRole) {
@@ -1105,9 +1219,9 @@
       unlocked.it = false;
       document.getElementById('lock-admin').textContent = '🔒';
       document.getElementById('lock-it').textContent = '🔒';
-      ['talent', 'publish', 'interviews', 'it'].forEach(t => {
-        document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== 'talent');
-        document.getElementById(`subtab-btn-${t}`).classList.toggle('active', t === 'talent');
+      ['publish', 'interviews', 'talent', 'it'].forEach(t => {
+        document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== 'publish');
+        document.getElementById(`subtab-btn-${t}`).classList.toggle('active', t === 'publish');
       });
     }
   }
@@ -1121,9 +1235,10 @@
     if (role === 'jobs') renderJobBoard();
     if (role === 'pm') { backToPmWorkbench(); renderPmView(); }
     if (role === 'admin') {
+      switchAdminTab('publish');
       updateJotformSyncStatus();
       togglePublishMode();
-      renderInterviews();
+      syncHrGoogleCalendar(false);
     }
   }
 
@@ -1132,11 +1247,12 @@
       unlocked.it = false;
       document.getElementById('lock-it').textContent = '🔒';
     }
-    ['talent', 'publish', 'interviews', 'it'].forEach(t => {
+    ['publish', 'interviews', 'talent', 'it'].forEach(t => {
       document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
       document.getElementById(`subtab-btn-${t}`).classList.toggle('active', t === tab);
     });
-    if (tab === 'interviews') renderInterviews();
+    if (tab === 'interviews') syncHrGoogleCalendar(false);
+    if (tab === 'talent') updateJotformSyncStatus();
     if (tab === 'it') renderItJson();
   }
 
@@ -1226,7 +1342,15 @@
 
   function openNewApplicantModal() {
     const sel = document.getElementById('iv-slot');
-    sel.innerHTML = INTERVIEW_SLOTS_UTC8.map(s => `<option value="${s}">${s}</option>`).join('');
+    const workingDays = getNextHkWorkingDays(7);
+    const openSlots = getAvailableHrCalendarSlots();
+    sel.innerHTML = openSlots.length
+      ? openSlots.map(s => `<option value="${s}">${s}</option>`).join('')
+      : `<option value="">No open slots available in the next 7 HK working days</option>`;
+    const noteEl = document.getElementById('iv-slot-window-note');
+    if (noteEl && workingDays.length) {
+      noteEl.textContent = `Synced with HR Calendar (${HR_CALENDAR_EMAIL}): ${workingDays[0]} to ${workingDays[workingDays.length - 1]} (Mon–Fri, excluding Sat/Sun & HK Public Holidays).`;
+    }
     document.getElementById('interview-modal').classList.remove('hidden');
   }
 
@@ -1234,6 +1358,16 @@
     e.preventDefault();
     const email = document.getElementById('iv-email').value.trim();
     const slot = document.getElementById('iv-slot').value;
+    if (!slot) {
+      showNotice('No Slot Selected', 'Please select an available 15-minute HR interview slot.');
+      return;
+    }
+    // Re-check HR Google Calendar availability before confirming
+    if (getBookedInterviewSlots().has(slot)) {
+      showNotice('Slot Just Taken', 'That slot was just booked on the HR Google Calendar. Please choose another open slot.');
+      openNewApplicantModal();
+      return;
+    }
     interviews.unshift({
       id: 'IV-' + Date.now(),
       name: formatStandardName(document.getElementById('iv-eng').value, document.getElementById('iv-sur').value, document.getElementById('iv-giv').value),
@@ -1246,7 +1380,7 @@
     });
     document.getElementById('interview-modal').classList.add('hidden');
     document.getElementById('iv-email').value = '';
-    showNotice('Interview Reserved', `15-min interview reserved (${slot}). Calendar invite & reminder details will be sent to ${email}.`);
+    showNotice('Interview Reserved', `15-min interview reserved (${slot}) on HR Google Calendar (${HR_CALENDAR_EMAIL}). Calendar invite & reminder details will be sent to ${email}.`);
   }
 
   /* PM PORTAL & DEDICATED FINAL ROSTER PAGE */
@@ -1797,14 +1931,15 @@
 
   function renderInterviews() {
     document.getElementById('interview-tbody').innerHTML = interviews.map(iv => {
-      const slotOptions = [...new Set([iv.slot, ...INTERVIEW_SLOTS_UTC8])];
+      const openSlotsForRow = getAvailableHrCalendarSlots(iv.id);
+      const slotOptions = [...new Set([iv.slot, ...openSlotsForRow])];
       return `
         <tr>
           <td data-label="Applicant Name" class="nowrap"><strong>${iv.name}</strong></td>
           <td data-label="WhatsApp" class="mono nowrap">+${iv.cc} ${iv.wa}</td>
           <td data-label="Email" class="nowrap"><input type="email" value="${iv.email || ''}" onchange="ivEmail('${iv.id}', this.value)" placeholder="applicant@email.com" style="min-width:170px;max-width:210px;padding:5px 7px;" /></td>
           <td data-label="15-Min Slot (UTC+8)" class="nowrap">
-            <select onchange="ivSlot('${iv.id}', this.value)" class="mono" style="min-width:190px;max-width:225px;">
+            <select onchange="ivSlot('${iv.id}', this.value)" class="mono" style="min-width:210px;max-width:240px;">
               ${slotOptions.map(s => `<option value="${s}" ${iv.slot === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </td>
@@ -1833,9 +1968,21 @@
   }
 
   function ivEmail(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.email = val.trim(); }
-  function ivSlot(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.slot = val; }
+  function ivSlot(id, val) {
+    const iv = interviews.find(x => x.id === id);
+    if (iv) {
+      iv.slot = val;
+      syncHrGoogleCalendar(false);
+    }
+  }
   function ivFormat(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.format = val; }
-  function ivOutcome(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.outcome = val; }
+  function ivOutcome(id, val) {
+    const iv = interviews.find(x => x.id === id);
+    if (iv) {
+      iv.outcome = val;
+      syncHrGoogleCalendar(false);
+    }
+  }
 
   function promoteCandidate(id) {
     const iv = interviews.find(x => x.id === id);
