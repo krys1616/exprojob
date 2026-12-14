@@ -844,4 +844,469 @@
     const eventNames = [...new Set(jobs.map(j => j.eventName))];
     if (pillsEl) {
       pillsEl.innerHTML = `<button class="pill ${selectedEventFilter === 'ALL' ? 'active' : ''}" onclick="setEventFilter('ALL')">All Events</button>` +
-        eventNames.map(name => `<button class="pill ${selectedEventFilter === name ? 'active' : ''}" onclick="setEventFilter('${name.replace(/'/g, "\\'")}')">${name}</button>`).
+        eventNames.map(name => `<button class="pill ${selectedEventFilter === name ? 'active' : ''}" onclick="setEventFilter('${name.replace(/'/g, "\\'")}')">${name}</button>`).join('');
+    }
+
+    const visibleJobs = selectedEventFilter === 'ALL' ? jobs : jobs.filter(j => j.eventName === selectedEventFilter);
+    el.innerHTML = visibleJobs.map(j => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span class="badge" style="background:#e0e7ff;color:#3730a3;">${j.post}</span>
+          <span class="muted">${j.date}</span>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:17px;">${j.eventName}</h3>
+        <div class="muted">Venue: <strong>${j.venue}</strong></div>
+        <div class="muted">Shift: <strong>${j.shift}</strong></div>
+        <div class="muted" style="margin-bottom:6px;">Pay: <strong>${j.payDisplay}</strong></div>
+        ${j.description ? `<div class="muted" style="margin-bottom:12px;">${j.description}</div>` : '<div style="margin-bottom:12px;"></div>'}
+        <button class="btn btn-primary" style="width:100%;" onclick="openRegModal('${j.id}')">Register Interest</button>
+      </div>
+    `).join('');
+  }
+
+  function setEventFilter(name) {
+    selectedEventFilter = name;
+    renderJobCards();
+  }
+
+  function openRegModal(jobId) {
+    const job = jobs.find(j => j.id === jobId);
+    document.getElementById('reg-job-id').value = jobId;
+    document.getElementById('reg-modal-title').textContent = `Register Interest — ${job.post}`;
+    document.getElementById('reg-returning').value = 'yes';
+    document.getElementById('reg-wa').value = '';
+    document.getElementById('reg-feedback').innerHTML = '';
+    toggleReturningGate();
+    document.getElementById('reg-modal').classList.remove('hidden');
+  }
+
+  function closeRegModal() {
+    document.getElementById('reg-modal').classList.add('hidden');
+  }
+
+  function toggleReturningGate() {
+    const isYes = document.getElementById('reg-returning').value === 'yes';
+    document.getElementById('reg-returning-fields').classList.toggle('hidden', !isYes);
+    document.getElementById('reg-new-divert').classList.toggle('hidden', isYes);
+  }
+
+  function submitInterest(e) {
+    e.preventDefault();
+    const cc = document.getElementById('reg-cc').value;
+    const wa = cleanPhone(document.getElementById('reg-wa').value);
+    const fb = document.getElementById('reg-feedback');
+    const talent = masterTalent.find(t => t.cc === cc && t.wa === wa);
+
+    if (!talent) {
+      fb.innerHTML = `<span style="color:var(--danger);font-weight:600;">No matching record found. Please complete New Talent Interview registration first.</span>`;
+      return;
+    }
+    if (talent.status !== 'Active') {
+      fb.innerHTML = `<span style="color:var(--danger);font-weight:600;">Status: ${talent.status}. Shift registration is unavailable — please contact Admin / HR.</span>`;
+      return;
+    }
+    const job = jobs.find(j => j.id === document.getElementById('reg-job-id').value);
+    assignments.push({
+      id: 'ASN-' + (assignments.length + 1),
+      eventId: job.eventId,
+      eventName: job.eventName,
+      staffId: talent.staffId,
+      date: job.date,
+      shift: job.shift,
+      zone: job.zone,
+      post: job.post,
+      agreedPay: talent.rate,
+      status: 'Pending',
+      shiftRating: '',
+      pool: 'Main'
+    });
+    fb.innerHTML = `<span style="color:var(--success);font-weight:600;">Registered! Matched ${talent.staffId} (${talent.name}).</span>`;
+    setTimeout(closeRegModal, 1100);
+  }
+
+  function openNewApplicantModal() {
+    document.getElementById('interview-modal').classList.remove('hidden');
+  }
+
+  function submitInterviewBooking(e) {
+    e.preventDefault();
+    const slot = document.getElementById('iv-slot').value;
+    alert(`15-min interview booked (${slot}, ${INTERVIEW_CONFIG.timezone}).`);
+    document.getElementById('interview-modal').classList.add('hidden');
+  }
+
+  function renderMasterTalentTable() {
+    const statusFilter = document.getElementById('filter-talent-status').value;
+    const bankFilter = document.getElementById('filter-bank-status').value;
+    const q = document.getElementById('search-talent').value.toLowerCase().trim();
+
+    const filtered = masterTalent.filter(t => {
+      if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+      if (bankFilter !== 'ALL' && t.bankVerified !== bankFilter) return false;
+      if (q) {
+        const hay = `${t.staffId} ${t.name} ${t.cc}${t.wa} ${t.bankName} ${t.accNo} ${t.accHolder}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    document.getElementById('talent-count').textContent = filtered.length;
+    document.getElementById('master-talent-tbody').innerHTML = filtered.map(t => `
+      <tr>
+        <td class="mono"><strong>${t.staffId}</strong></td>
+        <td><strong>${t.name}</strong><div class="muted">${t.skills || 'General'}</div></td>
+        <td class="mono">+${t.cc} ${t.wa}</td>
+        <td><span class="badge status-${t.status}">${t.status}</span></td>
+        <td>${t.shifts > 0 ? t.rating.toFixed(1) + ' (' + t.shifts + ')' : 'New'}</td>
+        <td>
+          <strong>${t.bankName || '—'}</strong>
+          <div class="muted mono">${t.payMethod} ${t.bankCode ? '· Code ' + t.bankCode : ''}</div>
+        </td>
+        <td>
+          <div class="mono">${t.accNo || (t.fps ? 'FPS: ' + t.fps : '—')}</div>
+          <div class="muted">${t.accHolder || ''}</div>
+        </td>
+        <td><span class="badge bank-${t.bankVerified}">${t.bankVerified}</span></td>
+        <td><button class="btn btn-sm" onclick="editTalent('${t.staffId}')">Edit</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function nextStaffId() {
+    const nums = masterTalent.map(t => parseInt(t.staffId.replace(/\D/g, ''), 10) || 0);
+    const next = (nums.length ? Math.max(...nums) : 0) + 1;
+    return 'EXP-' + String(next).padStart(3, '0');
+  }
+
+  function editTalent(staffId) {
+    const t = masterTalent.find(x => x.staffId === staffId);
+    if (!t) return;
+    const parts = t.name.split(' ');
+    document.getElementById('tf-edit-id').value = t.staffId;
+    document.getElementById('tf-staffid').value = t.staffId;
+    document.getElementById('tf-eng').value = parts[0] || '';
+    document.getElementById('tf-surname').value = parts[1] || '';
+    document.getElementById('tf-given').value = parts.slice(2).join(' ');
+    document.getElementById('tf-cc').value = t.cc;
+    document.getElementById('tf-wa').value = t.wa;
+    document.getElementById('tf-skills').value = t.skills;
+    document.getElementById('tf-status').value = t.status;
+    document.getElementById('tf-pay-method').value = t.payMethod || 'Bank Transfer';
+    document.getElementById('tf-bank-name').value = t.bankName || '';
+    document.getElementById('tf-bank-code').value = t.bankCode || '';
+    document.getElementById('tf-acc-no').value = t.accNo || '';
+    document.getElementById('tf-acc-holder').value = t.accHolder || '';
+    document.getElementById('tf-fps').value = t.fps || '';
+    document.getElementById('tf-bank-verified').value = t.bankVerified || 'Pending';
+    document.getElementById('tf-rate').value = t.rate || 85;
+    document.getElementById('talent-form-title').textContent = `Editing ${t.staffId} — ${t.name}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetTalentForm() {
+    document.getElementById('talent-form').reset();
+    document.getElementById('tf-edit-id').value = '';
+    document.getElementById('tf-staffid').value = nextStaffId();
+    document.getElementById('talent-form-title').textContent = 'Add / Update Master.Talent Record';
+  }
+
+  function saveTalentRecord(e) {
+    e.preventDefault();
+    const editId = document.getElementById('tf-edit-id').value;
+    const name = formatStandardName(
+      document.getElementById('tf-eng').value,
+      document.getElementById('tf-surname').value,
+      document.getElementById('tf-given').value
+    );
+    const accNo = document.getElementById('tf-acc-no').value.trim();
+    const fps = document.getElementById('tf-fps').value.trim();
+    let bankVerified = document.getElementById('tf-bank-verified').value;
+    if (!accNo && !fps) bankVerified = 'Missing';
+
+    const record = {
+      staffId: editId || nextStaffId(),
+      name,
+      cc: document.getElementById('tf-cc').value,
+      wa: cleanPhone(document.getElementById('tf-wa').value),
+      skills: document.getElementById('tf-skills').value.trim(),
+      status: document.getElementById('tf-status').value,
+      rating: 0,
+      shifts: 0,
+      rate: Number(document.getElementById('tf-rate').value) || 85,
+      payMethod: document.getElementById('tf-pay-method').value,
+      bankName: document.getElementById('tf-bank-name').value.trim(),
+      bankCode: document.getElementById('tf-bank-code').value.trim(),
+      accNo,
+      accHolder: document.getElementById('tf-acc-holder').value.trim().toUpperCase(),
+      fps,
+      bankVerified
+    };
+
+    if (editId) {
+      const idx = masterTalent.findIndex(t => t.staffId === editId);
+      record.rating = masterTalent[idx].rating;
+      record.shifts = masterTalent[idx].shifts;
+      masterTalent[idx] = record;
+    } else {
+      masterTalent.unshift(record);
+    }
+    resetTalentForm();
+    renderMasterTalentTable();
+  }
+
+  function downloadTalentTemplate() {
+    if (typeof XLSX === 'undefined') return;
+    const rows = [{
+      StaffID: nextStaffId(),
+      English_Name: 'Chloe',
+      SURNAME: 'CHEUNG',
+      Given_Names: 'Mei Ling',
+      Country_Code: '852',
+      WhatsApp_No: '92345678',
+      Skills: 'Hostess, Registration',
+      Status: 'Active',
+      Default_Rate: 90,
+      Payment_Method: 'Bank Transfer',
+      Bank_Name: 'HSBC',
+      Bank_Code: '004',
+      Account_Number: '808-998877-838',
+      Account_Holder_Name: 'CHEUNG MEI LING CHLOE',
+      FPS_ID: '92345678',
+      Bank_Verified: 'Verified'
+    }];
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Master.Talent');
+    XLSX.writeFile(wb, 'Master_Talent_Payroll_Template.xlsx');
+  }
+
+  function handleTalentExcelUpload(e) {
+    const file = e.target.files[0];
+    if (!file || typeof XLSX === 'undefined') return;
+    const reader = new FileReader();
+    reader.onload = evt => {
+      const wb = XLSX.read(evt.target.result, { type: 'binary' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+      rows.forEach(r => {
+        const wa = cleanPhone(r.WhatsApp_No);
+        const cc = String(r.Country_Code || '852');
+        const name = formatStandardName(r.English_Name, r.SURNAME, r.Given_Names);
+        const existing = masterTalent.find(t => (r.StaffID && t.staffId === r.StaffID) || (t.cc === cc && t.wa === wa));
+        const payload = {
+          staffId: existing ? existing.staffId : (r.StaffID || nextStaffId()),
+          name,
+          cc,
+          wa,
+          skills: r.Skills || '',
+          status: ['Active', 'Inactive', 'Withdrawal', 'Blacklist'].includes(r.Status) ? r.Status : 'Active',
+          rating: existing ? existing.rating : 0,
+          shifts: existing ? existing.shifts : 0,
+          rate: Number(r.Default_Rate) || 85,
+          payMethod: r.Payment_Method || 'Bank Transfer',
+          bankName: r.Bank_Name || '',
+          bankCode: String(r.Bank_Code || ''),
+          accNo: String(r.Account_Number || ''),
+          accHolder: String(r.Account_Holder_Name || '').toUpperCase(),
+          fps: String(r.FPS_ID || ''),
+          bankVerified: r.Bank_Verified || (r.Account_Number || r.FPS_ID ? 'Pending' : 'Missing')
+        };
+        if (existing) Object.assign(existing, payload);
+        else masterTalent.push(payload);
+      });
+      renderMasterTalentTable();
+      resetTalentForm();
+      alert(`Imported ${rows.length} record(s) into Master.Talent.`);
+    };
+    reader.readAsBinaryString(file);
+  }
+
+  function publishJobOpening(e) {
+    e.preventDefault();
+    jobs.unshift({
+      id: 'JOB-' + (jobs.length + 1),
+      eventId: 'EVT-2026-' + String(jobs.length + 1).padStart(3, '0'),
+      eventName: document.getElementById('pub-event').value.trim(),
+      venue: document.getElementById('pub-venue').value.trim(),
+      post: document.getElementById('pub-post').value.trim(),
+      payDisplay: document.getElementById('pub-pay').value.trim(),
+      date: document.getElementById('pub-date').value,
+      shift: document.getElementById('pub-shift').value.trim(),
+      zone: document.getElementById('pub-zone').value,
+      quota: Number(document.getElementById('pub-quota').value) || 4,
+      description: document.getElementById('pub-desc').value.trim()
+    });
+    alert('Published to Talent Job Board!');
+    switchPortal('jobs');
+  }
+
+  function renderPmView() {
+    const sel = document.getElementById('pm-event-filter');
+    const prev = sel.value || 'ALL';
+    const events = [...new Set(jobs.map(j => j.eventId))];
+    sel.innerHTML = `<option value="ALL">All Events</option>` +
+      events.map(id => `<option value="${id}">${id}</option>`).join('');
+    sel.value = events.includes(prev) ? prev : 'ALL';
+
+    const filter = sel.value;
+    let rows = assignments.filter(a => filter === 'ALL' || a.eventId === filter);
+    if (document.getElementById('pm-sort-by').value === 'talent') {
+      rows = [...rows].sort((a, b) => (masterTalent.find(t => t.staffId === a.staffId)?.name || '').localeCompare(masterTalent.find(t => t.staffId === b.staffId)?.name || ''));
+    }
+
+    document.getElementById('pm-table-body').innerHTML = rows.map(a => {
+      const t = masterTalent.find(x => x.staffId === a.staffId) || { name: 'Unknown', status: 'Inactive' };
+      return `
+        <tr>
+          <td><span class="mono">${a.eventId}</span><div class="muted">${a.eventName}</div></td>
+          <td><strong>${a.staffId}</strong> · ${t.name}<div><span class="badge status-${t.status}">${t.status}</span></div></td>
+          <td class="mono">${a.date}<div class="muted">${a.shift}</div></td>
+          <td><strong>${a.post}</strong><div class="muted">Zone: ${a.zone}</div></td>
+          <td>HK$${a.agreedPay}/hr</td>
+          <td>
+            <select onchange="updateAssignmentStatus('${a.id}', this.value)" ${t.status !== 'Active' ? 'disabled' : ''}>
+              <option ${a.status === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option ${a.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+              <option ${a.status === 'Standby' ? 'selected' : ''}>Standby</option>
+            </select>
+          </td>
+          <td>
+            <select onchange="rateShift('${a.id}', this.value)">
+              <option value="">Rate...</option>
+              <option value="5" ${a.shiftRating == 5 ? 'selected' : ''}>5.0</option>
+              <option value="4.5" ${a.shiftRating == 4.5 ? 'selected' : ''}>4.5</option>
+              <option value="3" ${a.shiftRating == 3 ? 'selected' : ''}>3.0</option>
+              <option value="2" ${a.shiftRating == 2 ? 'selected' : ''}>2.0 (Block < 2.5)</option>
+            </select>
+          </td>
+          <td><button class="btn btn-danger btn-sm" onclick="cancelAssignment('${a.id}')">× Cancel</button></td>
+        </tr>
+      `;
+    }).join('');
+
+    const rosterRows = rows.filter(a => a.status === 'Confirmed' || a.pool === 'Backup');
+    document.getElementById('pm-roster-body').innerHTML = rosterRows.map(a => {
+      const t = masterTalent.find(x => x.staffId === a.staffId) || {};
+      return `
+        <tr>
+          <td class="mono">${a.date}_${a.staffId}_${a.shift}</td>
+          <td class="mono">${a.staffId}</td>
+          <td>${t.name || ''}</td>
+          <td class="mono">${a.date}</td>
+          <td class="mono">${a.shift}</td>
+          <td>${a.zone}</td>
+          <td>${a.post}</td>
+          <td>${a.pool || 'Main'}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function addExtraShiftRow() {
+    const firstJob = jobs[0] || { eventId: 'EVT-2026-001', eventName: 'Event', date: '2026-12-16', shift: '09:00-18:00', zone: 'Hall 1', post: 'Registration & VIP Check-in' };
+    assignments.push({
+      id: 'ASN-' + (assignments.length + 1),
+      eventId: firstJob.eventId,
+      eventName: firstJob.eventName,
+      staffId: 'EXP-001',
+      date: firstJob.date,
+      shift: firstJob.shift,
+      zone: firstJob.zone,
+      post: firstJob.post,
+      agreedPay: 120,
+      status: 'Pending',
+      shiftRating: '',
+      pool: 'Main'
+    });
+    renderPmView();
+  }
+
+  function cancelAssignment(id) {
+    assignments = assignments.filter(a => a.id !== id);
+    renderPmView();
+  }
+
+  function updateAssignmentStatus(id, val) {
+    const a = assignments.find(x => x.id === id);
+    if (a) { a.status = val; renderPmView(); }
+  }
+
+  function rateShift(id, val) {
+    if (!val) return;
+    const a = assignments.find(x => x.id === id);
+    const t = masterTalent.find(x => x.staffId === a.staffId);
+    a.shiftRating = Number(val);
+    if (t) {
+      t.rating = Number(val);
+      t.shifts = Math.max(t.shifts, 1);
+      if (t.rating < 2.5) {
+        t.status = 'Blacklist';
+        a.status = 'Standby';
+        alert(`${t.staffId} (${t.name}) rating dropped below 2.5. Status set to Blacklist.`);
+      }
+    }
+    renderPmView();
+  }
+
+  function exportFinalRosterXls() {
+    if (typeof XLSX === 'undefined') return;
+    const rows = assignments.filter(a => a.status === 'Confirmed' || a.pool === 'Backup').map(a => {
+      const t = masterTalent.find(x => x.staffId === a.staffId) || {};
+      return {
+        ShiftUID: `${a.date}_${a.staffId}_${a.shift}`,
+        StaffID: a.staffId,
+        Name: t.name || '',
+        Date: a.date,
+        Shift: a.shift,
+        Location: a.zone,
+        Post: a.post,
+        Pool: a.pool || 'Main'
+      };
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Final_Roster');
+    XLSX.writeFile(wb, 'ExProJob_Final_Roster.xls');
+  }
+
+  function buildCheckInPayload() {
+    const first = jobs[0] || { eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026' };
+    return {
+      title: `${first.eventId} — ${first.eventName}`,
+      event_id: first.eventId,
+      shifts: assignments.filter(a => a.status === 'Confirmed' || a.pool === 'Backup').map(a => {
+        const t = masterTalent.find(x => x.staffId === a.staffId) || {};
+        return {
+          ShiftUID: `${a.date}_${a.staffId}_${a.shift}`,
+          StaffID: a.staffId,
+          Name: t.name || '',
+          Date: a.date,
+          Shift: a.shift,
+          Location: a.zone,
+          Post: a.post
+        };
+      })
+    };
+  }
+
+  function renderItView() {
+    document.getElementById('it-json-preview').textContent = JSON.stringify(buildCheckInPayload(), null, 2);
+  }
+
+  function downloadCheckInJson() {
+    const payload = buildCheckInPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${payload.event_id}_CheckIn_Roster.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    resetTalentForm();
+    renderJobCards();
+  });
+</script>
+</body>
+</html>
