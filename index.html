@@ -199,7 +199,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      padding-bottom: 12px;
+      padding-bottom: 10px;
       border-bottom: 1px solid var(--border-light);
     }
     .merged-post-list {
@@ -331,7 +331,7 @@
       <div class="card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
           <h2 style="margin:0;font-size:19px;">PM Assignment & Roster Workbench</h2>
-          <div class="muted">Filter by event or status; adjust Agreed Pay per shift; manage daily post headcount & shift dates.</div>
+          <div class="muted">Filter by event or status; adjust Agreed Pay per shift; manage merged post headcount & shift dates.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <select id="pm-event-filter" onchange="renderPmView()" style="width:auto;"></select>
@@ -350,7 +350,7 @@
         </div>
       </div>
 
-      <!-- Unified Post Headcount (Assigned / Target) & Event Shift Dates Matrix -->
+      <!-- Unified Merged Post Headcount (Assigned / Target) & Event Shift Dates Matrix -->
       <div class="card no-print">
         <div class="merged-header">
           <div>
@@ -1101,7 +1101,7 @@
     const visiblePosts = activePmPostFilter === 'ALL' ? posts : [activePmPostFilter];
 
     document.getElementById('pm-merged-scope-note').textContent = activePmPostFilter === 'ALL'
-      ? 'All Posts view · Adjust per-date Target headcount on site or add/remove shift dates'
+      ? 'All Posts view · Each post shows its active shift dates with per-date Assigned / Target & editable Target input'
       : `Post view: ${activePmPostFilter} · Adjust daily Target headcount or shift dates for ${activePmPostFilter}`;
 
     document.getElementById('pm-merged-post-dates').innerHTML = visiblePosts.map(p => {
@@ -1140,7 +1140,7 @@
               <strong style="font-size:13.5px;cursor:pointer;color:var(--text);" onclick="syncPostFilter('${isSelected ? 'ALL' : safePostTitle}')">${p}</strong>
               <span class="badge" style="background:#e2e8f0;color:#1e293b;">Total Shifts: ${totalAssigned} / ${totalTarget}</span>
             </div>
-            <span class="muted">Confirmed + Backup Pool per date</span>
+            <span class="muted">Per-Date Headcount & Shift Dates</span>
           </div>
           <div class="date-target-grid">
             ${dateChipsHtml}
