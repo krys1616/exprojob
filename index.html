@@ -24,16 +24,16 @@
       font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.4;
     }
     header {
       background: #ffffff;
       border-bottom: 1px solid var(--border-light);
-      padding: 12px 24px;
+      padding: 10px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 40;
@@ -43,7 +43,7 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.02em;
       user-select: none;
@@ -62,7 +62,7 @@
       border: none;
       background: transparent;
       color: #334155;
-      padding: 7px 15px;
+      padding: 6px 14px;
       border-radius: 8px;
       font-family: inherit;
       font-size: 13px;
@@ -77,23 +77,23 @@
       color: var(--text);
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
     }
-    .container { max-width: 1320px; margin: 0 auto; padding: 20px; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 16px 20px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border-light);
       border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
+      padding: 15px 16px;
+      margin-bottom: 14px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     .btn {
       border: 1px solid var(--border);
       background: #ffffff;
       color: var(--text);
-      padding: 8px 14px;
+      padding: 7px 13px;
       border-radius: 8px;
       font-family: inherit;
       font-size: 13px;
@@ -112,13 +112,13 @@
       color: var(--red);
       border-color: #fecaca;
     }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
-    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
     .pill {
       border: 1px solid var(--border);
       background: #ffffff;
       color: #334155;
-      padding: 6px 14px;
+      padding: 6px 13px;
       border-radius: 999px;
       font-family: inherit;
       font-size: 13px;
@@ -132,7 +132,7 @@
     }
     .badge {
       display: inline-block;
-      padding: 3px 9px;
+      padding: 2px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
@@ -144,24 +144,37 @@
     label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
     input, select, textarea {
       width: 100%;
-      padding: 8px 10px;
+      padding: 7px 9px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       background: #ffffff;
       color: var(--text);
     }
-    td select { min-width: 148px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px; border-bottom: 1px solid var(--border-light); text-align: left; vertical-align: middle; }
-    th { background: #f8fafc; font-size: 11px; color: #475569; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+    .pay-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .pay-input-wrap input {
+      width: 72px;
+      padding: 5px 6px;
+      font-weight: 700;
+      text-align: right;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border-light); text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; font-size: 11px; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+    td select { min-width: 104px; max-width: 148px; padding: 6px 7px; }
+    .pm-table td select { min-width: 100px; max-width: 136px; }
     .nowrap { white-space: nowrap; }
     .table-wrap { overflow-x: auto; }
     .hidden { display: none !important; }
     .subtabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
     .subtab {
-      padding: 8px 14px;
+      padding: 7px 13px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: #ffffff;
@@ -200,7 +213,7 @@
     }
     .post-target-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
@@ -208,7 +221,7 @@
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -218,7 +231,7 @@
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
     }
     .target-open { background: #e0f2fe; color: #0369a1; }
@@ -256,7 +269,7 @@
 
 <header>
   <div class="brand" aria-label="ExProJob">
-    <svg width="44" height="36" viewBox="0 0 48 40" aria-hidden="true">
+    <svg width="42" height="34" viewBox="0 0 48 40" aria-hidden="true">
       <circle cx="13" cy="11" r="8.2" fill="#38B6FF" fill-opacity="0.92" />
       <circle cx="33" cy="12" r="6.6" fill="#00C4CC" fill-opacity="0.88" />
       <circle cx="13.5" cy="29" r="7.2" fill="#008B9A" fill-opacity="0.88" />
@@ -289,18 +302,18 @@
   <!-- PORTAL 2: PM PORTAL -->
   <section id="portal-pm" class="hidden">
     <div id="pm-workbench-view">
-      <div class="card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div class="card no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
         <div>
           <h2 style="margin:0;font-size:19px;">PM Assignment & Roster Workbench</h2>
-          <div class="muted">Filter by event, post, or status; track Target / Assigned per post; and manage active dates.</div>
+          <div class="muted">Filter by event, post, or status; adjust Agreed Pay per shift; track Target / Assigned per post; and manage active dates.</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <select id="pm-event-filter" onchange="renderPmView()" style="width:auto;"></select>
-          <select id="pm-post-filter" onchange="renderPmView()" style="width:auto;"></select>
+          <select id="pm-post-filter" onchange="syncPostFilter(this.value)" style="width:auto;"></select>
           <select id="pm-status-filter" onchange="renderPmView()" style="width:auto;">
             <option value="ALL">All Statuses</option>
             <option value="Confirmed">Confirmed</option>
-            <option value="Pending">Pending</option>
+            <option value="Pending">Pending (Register Interest)</option>
             <option value="Cancelled">Cancelled</option>
           </select>
           <select id="pm-sort" onchange="renderPmView()" style="width:auto;">
@@ -314,11 +327,9 @@
 
       <!-- Post Target / Assigned Summary -->
       <div class="card no-print">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div>
-            <strong style="font-size:14px;">Post Headcount (Assigned / Target)</strong>
-            <span class="muted" style="margin-left:6px;">Confirmed + Backup Pool assigned vs. target per post</span>
-          </div>
+        <div>
+          <strong style="font-size:14px;">Post Headcount (Assigned / Target)</strong>
+          <span class="muted" style="margin-left:6px;">Confirmed + Backup Pool assigned vs. target per post</span>
         </div>
         <div class="post-target-grid" id="pm-post-targets"></div>
       </div>
@@ -331,7 +342,7 @@
             <span class="muted" style="margin-left:6px;">Manage active dates for the selected event</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
-            <input type="date" id="pm-new-date-input" value="2026-12-16" style="width:auto;" />
+            <input type="date" id="pm-new-date-input" value="2026-12-16" style="width:142px;" />
             <button class="btn btn-sm" onclick="addEventDate()">+ Add Date</button>
           </div>
         </div>
@@ -340,11 +351,21 @@
 
       <!-- Assignment Table -->
       <div class="card table-wrap no-print">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-          <h3 style="margin:0;font-size:15px;">Shift Assignments & Backup Pool</h3>
-          <button class="btn btn-sm" onclick="openBackupModal()">+ Add Backup Pool Staff</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;font-size:15px;">Shift Assignments, Register Interest & Backup Pool</h3>
+            <div class="muted" id="pm-table-scope-label">Showing all posts for the selected event</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div style="display:inline-flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:3px 8px;">
+              <span style="font-size:12px;font-weight:700;color:#334155;white-space:nowrap;">View Post:</span>
+              <select id="pm-table-post-filter" onchange="syncPostFilter(this.value)" style="width:auto;min-width:170px;border:none;background:transparent;font-weight:700;color:var(--expro);padding:4px 6px;"></select>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openAssignDirectModal()">+ Assign Staff from Master.Talent</button>
+            <button class="btn btn-sm" onclick="openBackupModal()">+ Add Backup Pool Staff</button>
+          </div>
         </div>
-        <table>
+        <table class="pm-table">
           <thead>
             <tr>
               <th>Event</th>
@@ -417,7 +438,7 @@
       <button class="subtab" id="subtab-btn-it" onclick="requestItTab()">4. IT Support <span id="lock-it">🔒</span></button>
     </div>
 
-    <!-- Sub-Tab 1: Master.Talent via Jotform Sync Only (Directory table hidden in APP) -->
+    <!-- Sub-Tab 1: Master.Talent via Jotform Sync Only -->
     <div id="admin-tab-talent">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
@@ -495,18 +516,19 @@
       </div>
     </div>
 
-    <!-- Sub-Tab 3: Interview Queue -->
+    <!-- Sub-Tab 3: Interview Queue (With Email + Editable 15-Min UTC+8 Slots) -->
     <div id="admin-tab-interviews" class="hidden">
       <div class="card table-wrap">
         <div style="margin-bottom:10px;">
           <h3 style="margin:0;font-size:16px;">New Applicant 15-Min Interview Queue (Asia/Hong_Kong · UTC+8)</h3>
-          <div class="muted">Managed under exprohk.admin@gmail.com · HR assigns Phone or Video and promotes Passed candidates.</div>
+          <div class="muted">Managed under exprohk.admin@gmail.com · Calendar updates & reminders are sent to each applicant's email.</div>
         </div>
         <table>
           <thead>
             <tr>
               <th>Applicant Name</th>
               <th>WhatsApp</th>
+              <th>Email</th>
               <th>15-Min Slot (UTC+8)</th>
               <th>Format (HR)</th>
               <th>Outcome</th>
@@ -518,7 +540,7 @@
       </div>
     </div>
 
-    <!-- Sub-Tab 4: IT Support (Separately PIN-locked) -->
+    <!-- Sub-Tab 4: IT Support -->
     <div id="admin-tab-it" class="hidden">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
@@ -600,7 +622,7 @@
 <div id="interview-modal" class="modal-backdrop hidden">
   <div class="modal">
     <h3 style="margin-top:0;">New Talent Registration & 15-Min Interview</h3>
-    <p class="muted">Time Zone: Asia/Hong_Kong (UTC+8) · Format assigned by HR</p>
+    <p class="muted">Time Zone: Asia/Hong_Kong (UTC+8) · Format assigned by HR · Calendar updates sent by email</p>
     <form onsubmit="submitInterviewBooking(event)">
       <div class="grid-3" style="grid-template-columns:1fr 1fr 1fr;">
         <div><label>English Name *</label><input type="text" id="iv-eng" required /></div>
@@ -612,19 +634,64 @@
           <label>Country Code</label>
           <select id="iv-cc"><option value="852">852 (HK)</option><option value="86">86 (China)</option></select>
         </div>
-        <div><label>WhatsApp No. *</label><input type="text" id="iv-wa" required /></div>
+        <div><label>WhatsApp No. *</label><input type="text" id="iv-wa" required placeholder="e.g. 91234567" /></div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>Email Address (For Calendar Invite & Reminders) *</label>
+        <input type="email" id="iv-email" required placeholder="e.g. applicant@example.com" />
       </div>
       <div style="margin-top:10px;">
         <label>15-Minute Interview Slot (UTC+8)</label>
-        <select id="iv-slot">
-          <option>2026-12-15 10:30 - 10:45 (UTC+8)</option>
-          <option>2026-12-15 11:00 - 11:15 (UTC+8)</option>
-          <option>2026-12-15 15:00 - 15:15 (UTC+8)</option>
-        </select>
+        <select id="iv-slot"></select>
       </div>
       <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn" onclick="document.getElementById('interview-modal').classList.add('hidden')">Cancel</button>
         <button type="submit" class="btn btn-primary">Confirm Interview Booking</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- DIRECT ASSIGN STAFF FROM MASTER.TALENT MODAL -->
+<div id="assign-direct-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <h3 style="margin-top:0;">Assign Staff Directly from Master.Talent</h3>
+    <p class="muted">Assign an Active staff member directly to a post even if they have not submitted Register Interest.</p>
+    <form onsubmit="submitDirectAssignStaff(event)">
+      <label>Select Active Staff (EXP-### from Master.Talent) *</label>
+      <select id="dir-staff" onchange="syncDirectStaffPay()" style="margin-bottom:10px;"></select>
+      <div class="grid-2">
+        <div>
+          <label>Assign to Post *</label>
+          <select id="dir-post" onchange="syncDirectPostDefaults()"></select>
+        </div>
+        <div>
+          <label>Location (Internal) *</label>
+          <select id="dir-zone">
+            <option value="North Lobby">North Lobby</option>
+            <option value="Hall 1">Hall 1</option>
+            <option value="Main Concourse">Main Concourse</option>
+            <option value="VIP Lounge">VIP Lounge</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <div><label>Date *</label><input type="date" id="dir-date" required /></div>
+        <div><label>Shift *</label><input type="text" id="dir-shift" required /></div>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <div><label>Agreed Pay (HK$/hr) *</label><input type="number" id="dir-pay" min="0" step="1" required /></div>
+        <div>
+          <label>Initial Status *</label>
+          <select id="dir-status">
+            <option value="Confirmed">Confirmed</option>
+            <option value="Pending">Pending</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn" onclick="document.getElementById('assign-direct-modal').classList.add('hidden')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add to Event Roster</button>
       </div>
     </form>
   </div>
@@ -637,7 +704,7 @@
     <p class="muted">Backup Pool entries remain hidden from the public Job Board and appear in the Final Roster.</p>
     <form onsubmit="submitBackupStaff(event)">
       <label>Select Active Staff (EXP-###) *</label>
-      <select id="bk-staff" style="margin-bottom:10px;"></select>
+      <select id="bk-staff" onchange="syncBackupStaffPay()" style="margin-bottom:10px;"></select>
       <div class="grid-2">
         <div><label>Date *</label><input type="date" id="bk-date" value="2026-12-15" required /></div>
         <div><label>Shift *</label><input type="text" id="bk-shift" value="08:30-17:30" required /></div>
@@ -654,6 +721,10 @@
         </div>
         <div><label>Post</label><input type="text" id="bk-post" value="Registration & VIP Check-in" required /></div>
       </div>
+      <div style="margin-top:10px;">
+        <label>Agreed Pay (HK$/hr) *</label>
+        <input type="number" id="bk-pay" min="0" step="1" value="90" required />
+      </div>
       <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn" onclick="document.getElementById('backup-modal').classList.add('hidden')">Cancel</button>
         <button type="submit" class="btn btn-primary">Add to Backup Pool</button>
@@ -667,13 +738,23 @@
   const unlocked = { pm: false, admin: false, it: false };
   let pendingUnlockTarget = null;
   let selectedJobEventFilter = 'ALL';
+  let activePmPostFilter = 'ALL';
+
+  const INTERVIEW_SLOTS_UTC8 = [
+    '2026-12-15 10:30 - 10:45 (UTC+8)',
+    '2026-12-15 10:45 - 11:00 (UTC+8)',
+    '2026-12-15 11:00 - 11:15 (UTC+8)',
+    '2026-12-15 14:30 - 14:45 (UTC+8)',
+    '2026-12-15 15:00 - 15:15 (UTC+8)',
+    '2026-12-15 15:30 - 15:45 (UTC+8)'
+  ];
 
   let masterTalent = [
-    { staffId: 'EXP-001', name: 'Sarah WONG Wing Sze', cc: '852', wa: '91234567', status: 'Active', rating: 4.8, rate: 120 },
-    { staffId: 'EXP-002', name: 'Jackson CHAN Tai Man', cc: '852', wa: '98887777', status: 'Active', rating: 4.6, rate: 90 },
-    { staffId: 'EXP-003', name: 'Kevin LI Ka Shing', cc: '86', wa: '13800138000', status: 'Inactive', rating: 4.4, rate: 95 },
-    { staffId: 'EXP-004', name: 'Emily LAM Hiu Tung', cc: '852', wa: '61112222', status: 'Withdrawal', rating: 4.5, rate: 85 },
-    { staffId: 'EXP-005', name: 'Terry HO Chi Keung', cc: '852', wa: '97770007', status: 'Blacklist', rating: 2.1, rate: 80 }
+    { staffId: 'EXP-001', name: 'Sarah WONG Wing Sze', cc: '852', wa: '91234567', email: 'sarah.wong@example.com', status: 'Active', rating: 4.8, rate: 120 },
+    { staffId: 'EXP-002', name: 'Jackson CHAN Tai Man', cc: '852', wa: '98887777', email: 'jackson.chan@example.com', status: 'Active', rating: 4.6, rate: 90 },
+    { staffId: 'EXP-003', name: 'Kevin LI Ka Shing', cc: '86', wa: '13800138000', email: 'kevin.li@example.com', status: 'Inactive', rating: 4.4, rate: 95 },
+    { staffId: 'EXP-004', name: 'Emily LAM Hiu Tung', cc: '852', wa: '61112222', email: 'emily.lam@example.com', status: 'Withdrawal', rating: 4.5, rate: 85 },
+    { staffId: 'EXP-005', name: 'Terry HO Chi Keung', cc: '852', wa: '97770007', email: 'terry.ho@example.com', status: 'Blacklist', rating: 2.1, rate: 80 }
   ];
 
   let eventDates = {
@@ -742,7 +823,8 @@
   ];
 
   let interviews = [
-    { id: 'IV-1', name: 'Chloe CHEUNG Mei Ling', cc: '852', wa: '92345678', slot: '2026-12-15 10:30 - 10:45 (UTC+8)', format: 'Video', outcome: 'Scheduled' }
+    { id: 'IV-1', name: 'Krystal CHEUNG Krystal', cc: '852', wa: '62016683', email: 'krystal.cheung@example.com', slot: '2026-12-15 10:30 - 10:45 (UTC+8)', format: 'Phone', outcome: 'Scheduled' },
+    { id: 'IV-2', name: 'Chloe CHEUNG Mei Ling', cc: '852', wa: '92345678', email: 'chloe.cheung@example.com', slot: '2026-12-15 10:30 - 10:45 (UTC+8)', format: 'Video', outcome: 'Scheduled' }
   ];
 
   const cleanPhone = raw => String(raw || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
@@ -828,6 +910,7 @@
       document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
       document.getElementById(`subtab-btn-${t}`).classList.toggle('active', t === tab);
     });
+    if (tab === 'interviews') renderInterviews();
     if (tab === 'it') renderItJson();
   }
 
@@ -911,28 +994,41 @@
       shiftRating: '',
       isBackup: false
     });
-    fb.innerHTML = `<span style="color:var(--green);font-weight:700;">Interest registered for ${talent.staffId} (${talent.name}).</span>`;
+    fb.innerHTML = `<span style="color:var(--green);font-weight:700;">Interest registered for ${talent.staffId} (${talent.name}) under ${job.post}.</span>`;
     setTimeout(closeRegModal, 1000);
   }
 
-  function openNewApplicantModal() { document.getElementById('interview-modal').classList.remove('hidden'); }
+  function openNewApplicantModal() {
+    const sel = document.getElementById('iv-slot');
+    sel.innerHTML = INTERVIEW_SLOTS_UTC8.map(s => `<option value="${s}">${s}</option>`).join('');
+    document.getElementById('interview-modal').classList.remove('hidden');
+  }
 
   function submitInterviewBooking(e) {
     e.preventDefault();
+    const email = document.getElementById('iv-email').value.trim();
+    const slot = document.getElementById('iv-slot').value;
     interviews.unshift({
       id: 'IV-' + Date.now(),
       name: formatStandardName(document.getElementById('iv-eng').value, document.getElementById('iv-sur').value, document.getElementById('iv-giv').value),
       cc: document.getElementById('iv-cc').value,
       wa: cleanPhone(document.getElementById('iv-wa').value),
-      slot: document.getElementById('iv-slot').value,
+      email,
+      slot,
       format: 'Phone',
       outcome: 'Scheduled'
     });
-    alert('15-min interview reserved in Asia/Hong_Kong (UTC+8). HR will confirm Phone or Video format.');
+    alert(`15-min interview reserved (${slot}). Calendar invite & reminder details will be sent to ${email}.`);
     document.getElementById('interview-modal').classList.add('hidden');
+    document.getElementById('iv-email').value = '';
   }
 
   /* PM PORTAL & DEDICATED FINAL ROSTER PAGE */
+  function syncPostFilter(val) {
+    activePmPostFilter = val || 'ALL';
+    renderPmView();
+  }
+
   function openFinalRosterPage() {
     document.getElementById('pm-workbench-view').classList.add('hidden');
     document.getElementById('pm-roster-view').classList.remove('hidden');
@@ -953,13 +1049,27 @@
     evSel.value = uniqueEvents.some(([id]) => id === curEv) ? curEv : uniqueEvents[0][0];
     const activeEventId = evSel.value;
 
-    const postSel = document.getElementById('pm-post-filter');
-    const curPost = postSel.value || 'ALL';
-    const posts = [...new Set(jobs.filter(j => j.eventId === activeEventId).map(j => j.post))];
-    postSel.innerHTML = `<option value="ALL">All Posts</option>` + posts.map(p => `<option value="${p}">${p}</option>`).join('');
-    postSel.value = posts.includes(curPost) ? curPost : 'ALL';
+    const posts = [...new Set([
+      ...jobs.filter(j => j.eventId === activeEventId).map(j => j.post),
+      ...assignments.filter(a => a.eventId === activeEventId).map(a => a.post)
+    ])];
 
-    // Post Target / Assigned summary per post
+    if (activePmPostFilter !== 'ALL' && !posts.includes(activePmPostFilter)) {
+      activePmPostFilter = 'ALL';
+    }
+
+    const postOptionsHtml = `<option value="ALL">All Posts (Show All)</option>` + posts.map(p => `<option value="${p}">${p}</option>`).join('');
+    const topPostSel = document.getElementById('pm-post-filter');
+    const tablePostSel = document.getElementById('pm-table-post-filter');
+    topPostSel.innerHTML = postOptionsHtml;
+    tablePostSel.innerHTML = postOptionsHtml;
+    topPostSel.value = activePmPostFilter;
+    tablePostSel.value = activePmPostFilter;
+
+    document.getElementById('pm-table-scope-label').textContent = activePmPostFilter === 'ALL'
+      ? 'Showing all posts for the selected event · Agreed Pay can be adjusted per row'
+      : `Filtered to post: ${activePmPostFilter} · Agreed Pay can be adjusted per row`;
+
     postTargets[activeEventId] = postTargets[activeEventId] || {};
     posts.forEach(p => {
       if (postTargets[activeEventId][p] === undefined) {
@@ -973,16 +1083,16 @@
       const targetCount = Number(postTargets[activeEventId][p]) || 0;
       const pillClass = assignedCount > targetCount ? 'target-over' : (assignedCount === targetCount && targetCount > 0 ? 'target-full' : 'target-open');
       return `
-        <div class="post-target-box">
+        <div class="post-target-box" style="cursor:pointer;" onclick="if(event.target.tagName!=='INPUT')syncPostFilter('${p.replace(/'/g, "\\'")}')">
           <div>
-            <div style="font-weight:700;font-size:13px;">${p}</div>
+            <div style="font-weight:700;font-size:12.5px;">${p}</div>
             <div style="margin-top:4px;">
               <span class="target-pill ${pillClass}">${assignedCount} / ${targetCount} Assigned</span>
             </div>
           </div>
-          <div style="width:76px;">
+          <div style="width:68px;">
             <label style="font-size:11px;margin-bottom:2px;">Target</label>
-            <input type="number" min="0" value="${targetCount}" onchange="updatePostTarget('${activeEventId}', '${p.replace(/'/g, "\\'")}', this.value)" style="padding:5px 7px;" />
+            <input type="number" min="0" value="${targetCount}" onchange="updatePostTarget('${activeEventId}', '${p.replace(/'/g, "\\'")}', this.value)" style="padding:4px 6px;" />
           </div>
         </div>
       `;
@@ -998,7 +1108,7 @@
 
     const statusFilter = document.getElementById('pm-status-filter').value;
     let rows = assignments.filter(a => a.eventId === activeEventId);
-    if (postSel.value !== 'ALL') rows = rows.filter(a => a.post === postSel.value);
+    if (activePmPostFilter !== 'ALL') rows = rows.filter(a => a.post === activePmPostFilter);
     if (statusFilter !== 'ALL') rows = rows.filter(a => a.status === statusFilter);
 
     if (document.getElementById('pm-sort').value === 'talent') {
@@ -1014,14 +1124,18 @@
     const locationOptions = ['North Lobby', 'Hall 1', 'Main Concourse', 'VIP Lounge'];
     const allPostOptions = [...new Set([...posts, 'Event Supervisor', 'Registration & VIP Check-in', 'Gala Hostess'])];
 
-    document.getElementById('pm-table-body').innerHTML = rows.map(a => {
+    document.getElementById('pm-table-body').innerHTML = rows.length ? rows.map(a => {
       const t = masterTalent.find(x => x.staffId === a.staffId) || { name: 'Unknown', status: 'Inactive' };
       return `
         <tr>
-          <td><strong>${a.eventName}</strong>${a.isBackup ? '<div><span class="badge" style="background:#fef3c7;color:#92400e;">Backup Pool</span></div>' : ''}</td>
-          <td class="nowrap"><strong>${a.staffId}</strong> · ${t.name}</td>
-          <td class="nowrap"><input type="date" value="${a.date}" onchange="updateAssignment('${a.id}', 'date', this.value)" style="width:142px;" /></td>
-          <td class="nowrap"><input type="text" value="${a.shift}" onchange="updateAssignment('${a.id}', 'shift', this.value)" style="width:118px;" class="mono" /></td>
+          <td style="max-width:130px;font-size:12px;">
+            <strong>${a.eventName}</strong>
+            ${a.isBackup ? '<div><span class="badge" style="background:#fef3c7;color:#92400e;">Backup Pool</span></div>' : ''}
+            ${a.directAssigned ? '<div><span class="badge" style="background:#e0f2fe;color:#0369a1;">Direct Assign</span></div>' : ''}
+          </td>
+          <td style="max-width:170px;"><strong>${a.staffId}</strong> · ${t.name}</td>
+          <td class="nowrap"><input type="date" value="${a.date}" onchange="updateAssignment('${a.id}', 'date', this.value)" style="width:122px;padding:5px 6px;" /></td>
+          <td class="nowrap"><input type="text" value="${a.shift}" onchange="updateAssignment('${a.id}', 'shift', this.value)" style="width:94px;padding:5px 6px;" class="mono" /></td>
           <td>
             <select onchange="updateAssignment('${a.id}', 'zone', this.value)">
               ${locationOptions.map(loc => `<option value="${loc}" ${a.zone === loc ? 'selected' : ''}>${loc}</option>`).join('')}
@@ -1032,7 +1146,13 @@
               ${allPostOptions.map(p => `<option value="${p}" ${a.post === p ? 'selected' : ''}>${p}</option>`).join('')}
             </select>
           </td>
-          <td class="mono nowrap">HK$${a.agreedPay}/hr</td>
+          <td class="mono nowrap">
+            <div class="pay-input-wrap">
+              <span>$</span>
+              <input type="number" min="0" step="1" value="${a.agreedPay ?? ''}" onchange="updateAgreedPay('${a.id}', this.value)" title="Adjust Agreed Pay (HK$/hr)" />
+              <span class="muted">/hr</span>
+            </div>
+          </td>
           <td>
             <select class="row-status-${a.status}" onchange="updateAssignment('${a.id}', 'status', this.value)">
               <option value="Confirmed" ${a.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
@@ -1041,7 +1161,7 @@
             </select>
           </td>
           <td>
-            <select onchange="rateAssignment('${a.id}', this.value)" style="min-width:110px;">
+            <select onchange="rateAssignment('${a.id}', this.value)" style="min-width:92px;max-width:105px;">
               <option value="">Rate...</option>
               <option value="5" ${a.shiftRating == 5 ? 'selected' : ''}>5.0 ★</option>
               <option value="4.5" ${a.shiftRating == 4.5 ? 'selected' : ''}>4.5 ★</option>
@@ -1055,9 +1175,16 @@
           </td>
         </tr>
       `;
-    }).join('');
+    }).join('') : `<tr><td colspan="10" style="text-align:center;padding:18px;color:var(--muted);">No staff assigned or registered for this post/filter yet. Click <strong>+ Assign Staff from Master.Talent</strong> to add someone directly.</td></tr>`;
 
     renderFinalRosterTable();
+  }
+
+  function updateAgreedPay(id, val) {
+    const row = assignments.find(a => a.id === id);
+    if (!row) return;
+    const parsed = Number(val);
+    row.agreedPay = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
   }
 
   function renderFinalRosterTable() {
@@ -1150,10 +1277,88 @@
     renderPmView();
   }
 
+  /* DIRECT ASSIGN FROM MASTER.TALENT */
+  function openAssignDirectModal() {
+    const evId = document.getElementById('pm-event-filter').value;
+    const activeStaff = masterTalent.filter(t => t.status === 'Active');
+    document.getElementById('dir-staff').innerHTML = activeStaff.map(t => `<option value="${t.staffId}">${t.staffId} — ${t.name} (${t.rating.toFixed(1)}★)</option>`).join('');
+
+    const evJobs = jobs.filter(j => j.eventId === evId);
+    const posts = [...new Set(evJobs.map(j => j.post))];
+    document.getElementById('dir-post').innerHTML = posts.map(p => `<option value="${p}">${p}</option>`).join('');
+    if (activePmPostFilter !== 'ALL' && posts.includes(activePmPostFilter)) {
+      document.getElementById('dir-post').value = activePmPostFilter;
+    }
+
+    syncDirectStaffPay();
+    syncDirectPostDefaults();
+    document.getElementById('assign-direct-modal').classList.remove('hidden');
+  }
+
+  function syncDirectStaffPay() {
+    const staffId = document.getElementById('dir-staff').value;
+    const t = masterTalent.find(x => x.staffId === staffId);
+    if (t) document.getElementById('dir-pay').value = t.rate;
+  }
+
+  function syncDirectPostDefaults() {
+    const evId = document.getElementById('pm-event-filter').value;
+    const post = document.getElementById('dir-post').value;
+    const job = jobs.find(j => j.eventId === evId && j.post === post);
+    if (job) {
+      document.getElementById('dir-date').value = job.defaultDate;
+      document.getElementById('dir-shift').value = job.shift;
+      document.getElementById('dir-zone').value = job.zone;
+    }
+  }
+
+  function submitDirectAssignStaff(e) {
+    e.preventDefault();
+    const evId = document.getElementById('pm-event-filter').value;
+    const evName = jobs.find(j => j.eventId === evId)?.eventName || 'Event';
+    const staffId = document.getElementById('dir-staff').value;
+    const date = document.getElementById('dir-date').value;
+    const shift = document.getElementById('dir-shift').value.trim();
+
+    const conflict = assignments.find(a => a.staffId === staffId && a.date === date && a.shift === shift && a.status !== 'Cancelled');
+    if (conflict) {
+      alert(`Schedule conflict: ${staffId} is already assigned to ${conflict.eventName} (${conflict.post}) on ${date} ${shift}.`);
+      return;
+    }
+
+    assignments.push({
+      id: 'ASN-' + Date.now(),
+      eventId: evId,
+      eventName: evName,
+      staffId,
+      date,
+      shift,
+      zone: document.getElementById('dir-zone').value,
+      post: document.getElementById('dir-post').value,
+      agreedPay: Number(document.getElementById('dir-pay').value) || 0,
+      status: document.getElementById('dir-status').value,
+      shiftRating: '',
+      isBackup: false,
+      directAssigned: true
+    });
+    document.getElementById('assign-direct-modal').classList.add('hidden');
+    renderPmView();
+  }
+
   function openBackupModal() {
     const activeStaff = masterTalent.filter(t => t.status === 'Active');
     document.getElementById('bk-staff').innerHTML = activeStaff.map(t => `<option value="${t.staffId}">${t.staffId} — ${t.name}</option>`).join('');
+    if (activePmPostFilter !== 'ALL') {
+      document.getElementById('bk-post').value = activePmPostFilter;
+    }
+    syncBackupStaffPay();
     document.getElementById('backup-modal').classList.remove('hidden');
+  }
+
+  function syncBackupStaffPay() {
+    const staffId = document.getElementById('bk-staff').value;
+    const t = masterTalent.find(x => x.staffId === staffId);
+    if (t) document.getElementById('bk-pay').value = t.rate;
   }
 
   function submitBackupStaff(e) {
@@ -1162,6 +1367,7 @@
     const evName = jobs.find(j => j.eventId === evId)?.eventName || 'Event';
     const staffId = document.getElementById('bk-staff').value;
     const t = masterTalent.find(x => x.staffId === staffId);
+    const payVal = Number(document.getElementById('bk-pay').value);
     assignments.push({
       id: 'ASN-' + Date.now(),
       eventId: evId,
@@ -1171,7 +1377,7 @@
       shift: document.getElementById('bk-shift').value.trim(),
       zone: document.getElementById('bk-zone').value,
       post: document.getElementById('bk-post').value.trim(),
-      agreedPay: t ? t.rate : 90,
+      agreedPay: Number.isFinite(payVal) && payVal >= 0 ? payVal : (t ? t.rate : 90),
       status: 'Pending',
       shiftRating: '',
       isBackup: true
@@ -1296,30 +1502,40 @@
   }
 
   function renderInterviews() {
-    document.getElementById('interview-tbody').innerHTML = interviews.map(iv => `
-      <tr>
-        <td><strong>${iv.name}</strong></td>
-        <td class="mono">+${iv.cc} ${iv.wa}</td>
-        <td class="mono">${iv.slot}</td>
-        <td>
-          <select onchange="ivFormat('${iv.id}', this.value)" style="min-width:110px;">
-            <option ${iv.format === 'Phone' ? 'selected' : ''}>Phone</option>
-            <option ${iv.format === 'Video' ? 'selected' : ''}>Video</option>
-          </select>
-        </td>
-        <td>
-          <select onchange="ivOutcome('${iv.id}', this.value)" style="min-width:130px;">
-            <option ${iv.outcome === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
-            <option ${iv.outcome === 'Passed' ? 'selected' : ''}>Passed</option>
-            <option ${iv.outcome === 'Not Selected' ? 'selected' : ''}>Not Selected</option>
-            <option ${iv.outcome === 'Reschedule' ? 'selected' : ''}>Reschedule</option>
-          </select>
-        </td>
-        <td><button class="btn btn-primary btn-sm" onclick="promoteCandidate('${iv.id}')">Sync Passed to Jotform</button></td>
-      </tr>
-    `).join('');
+    document.getElementById('interview-tbody').innerHTML = interviews.map(iv => {
+      const slotOptions = [...new Set([iv.slot, ...INTERVIEW_SLOTS_UTC8])];
+      return `
+        <tr>
+          <td class="nowrap"><strong>${iv.name}</strong></td>
+          <td class="mono nowrap">+${iv.cc} ${iv.wa}</td>
+          <td class="nowrap"><input type="email" value="${iv.email || ''}" onchange="ivEmail('${iv.id}', this.value)" placeholder="applicant@email.com" style="min-width:170px;max-width:210px;padding:5px 7px;" /></td>
+          <td class="nowrap">
+            <select onchange="ivSlot('${iv.id}', this.value)" class="mono" style="min-width:190px;max-width:225px;">
+              ${slotOptions.map(s => `<option value="${s}" ${iv.slot === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+          <td>
+            <select onchange="ivFormat('${iv.id}', this.value)" style="min-width:95px;">
+              <option ${iv.format === 'Phone' ? 'selected' : ''}>Phone</option>
+              <option ${iv.format === 'Video' ? 'selected' : ''}>Video</option>
+            </select>
+          </td>
+          <td>
+            <select onchange="ivOutcome('${iv.id}', this.value)" style="min-width:118px;">
+              <option ${iv.outcome === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+              <option ${iv.outcome === 'Passed' ? 'selected' : ''}>Passed</option>
+              <option ${iv.outcome === 'Not Selected' ? 'selected' : ''}>Not Selected</option>
+              <option ${iv.outcome === 'Reschedule' ? 'selected' : ''}>Reschedule</option>
+            </select>
+          </td>
+          <td class="nowrap"><button class="btn btn-primary btn-sm" onclick="promoteCandidate('${iv.id}')">Sync Passed to Jotform</button></td>
+        </tr>
+      `;
+    }).join('');
   }
 
+  function ivEmail(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.email = val.trim(); }
+  function ivSlot(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.slot = val; }
   function ivFormat(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.format = val; }
   function ivOutcome(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.outcome = val; }
 
@@ -1328,7 +1544,7 @@
     if (!iv) return;
     const newId = nextStaffId();
     masterTalent.unshift({
-      staffId: newId, name: iv.name, cc: iv.cc, wa: iv.wa, status: 'Active', rating: 0, rate: 85
+      staffId: newId, name: iv.name, cc: iv.cc, wa: iv.wa, email: iv.email || '', status: 'Active', rating: 0, rate: 85
     });
     iv.outcome = 'Passed';
     renderInterviews();
