@@ -825,7 +825,7 @@
     <p class="muted">Time Zone: Asia/Hong_Kong (UTC+8) · Calendar updates sent by email</p>
     <form onsubmit="submitInterviewBooking(event)">
       <div class="grid-3" style="grid-template-columns:1fr 1fr 1fr;">
-        <div><label>English Name *</label><input type="text" id="iv-eng"  /></div>
+        <div><label>English Name *</label><input type="text" id="iv-eng" required /></div>
         <div><label>SURNAME *</label><input type="text" id="iv-sur" required /></div>
         <div><label>Given Name(s) *</label><input type="text" id="iv-giv" required /></div>
       </div>
@@ -929,7 +929,6 @@
         <div>
           <label>Location</label>
           <select id="bk-zone">
-            <option value="Runner">Runner</option>
             <option value="North Lobby">North Lobby</option>
             <option value="Hall 1">Hall 1</option>
             <option value="Main Concourse">Main Concourse</option>
@@ -1184,7 +1183,8 @@
 
   let assignments = [
     { id: 'ASN-1', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-001', date: '2026-12-15', shift: '08:00-17:00', zone: 'North Lobby', post: 'Event Supervisor', agreedPay: 120, status: 'Confirmed', shiftRating: 5, isBackup: false },
-    { id: 'ASN-2', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-002', date: '2026-12-15', shift: '08:30-17:30', zone: 'Hall 1', post: 'Registration & VIP Check-in', agreedPay: 90, status: 'Pending', shiftRating: '', isBackup: false }
+    { id: 'ASN-1B', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-002', date: '2026-12-15', shift: '08:00-17:00', zone: 'North Lobby', post: 'Event Supervisor', agreedPay: 115, status: 'Confirmed', shiftRating: 4.5, isBackup: false },
+    { id: 'ASN-2', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-002', date: '2026-12-15', shift: '08:30-17:30', zone: 'Hall 1', post: 'Registration & VIP Check-in', agreedPay: 90, status: 'Confirmed', shiftRating: '', isBackup: false }
   ];
 
   const initialWorkingDays = getNextHkWorkingDays(7);
@@ -1563,9 +1563,9 @@
     }
 
     const locationOptions = ['North Lobby', 'Hall 1', 'Main Concourse', 'VIP Lounge'];
-    const allPostOptions = [...new Set([...posts, ...(a.post ? [a.post] : [])])];
 
     document.getElementById('pm-table-body').innerHTML = rows.length ? rows.map(a => {
+      const rowPostOptions = [...new Set([...posts, ...(a.post ? [a.post] : [])])];
       const t = masterTalent.find(x => x.staffId === a.staffId) || { name: 'Unknown', status: 'Inactive' };
       return `
         <tr>
@@ -1584,7 +1584,7 @@
           </td>
           <td data-label="Post">
             <select onchange="updateAssignment('${a.id}', 'post', this.value)">
-              ${allPostOptions.map(p => `<option value="${p}" ${a.post === p ? 'selected' : ''}>${p}</option>`).join('')}
+              ${rowPostOptions.map(p => `<option value="${p}" ${a.post === p ? 'selected' : ''}>${p}</option>`).join('')}
             </select>
           </td>
           <td data-label="Agreed Pay" class="mono nowrap">
@@ -1797,6 +1797,17 @@
       eventDates[evId].sort();
     }
 
+    const targetPost = document.getElementById('dir-post').value;
+    const targetStatus = document.getElementById('dir-status').value;
+    if (targetStatus === 'Confirmed') {
+      const cap = Number(postDateTargets[evId]?.[targetPost]?.[date]);
+      const currentAssigned = assignments.filter(a => a.eventId === evId && a.post === targetPost && a.date === date && a.status !== 'Cancelled' && (a.status === 'Confirmed' || a.isBackup)).length;
+      if (Number.isFinite(cap) && cap > 0 && currentAssigned >= cap) {
+        showNotice('Target Headcount Reached', `${targetPost} on ${date} already has ${currentAssigned} / ${cap} assigned staff.`);
+        return;
+      }
+    }
+
     assignments.push({
       id: 'ASN-' + Date.now(),
       eventId: evId,
@@ -1805,9 +1816,9 @@
       date,
       shift,
       zone: document.getElementById('dir-zone').value,
-      post: document.getElementById('dir-post').value,
+      post: targetPost,
       agreedPay: Number(document.getElementById('dir-pay').value) || 0,
-      status: document.getElementById('dir-status').value,
+      status: targetStatus,
       shiftRating: '',
       isBackup: false,
       directAssigned: true
@@ -2434,5 +2445,3 @@
 </script>
 </body>
 </html>
-
- 
