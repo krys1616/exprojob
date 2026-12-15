@@ -2371,7 +2371,22 @@
     URL.revokeObjectURL(url);
   }
 
-  renderJobBoard();
+  function initJobBoardOnLoad() {
+    try {
+      if (typeof seedHrCalendarExternalBusy === 'function') {
+        seedHrCalendarExternalBusy();
+      }
+      renderJobBoard();
+    } catch (err) {
+      console.error('Job Board init error:', err);
+    }
+  }
+
+  initJobBoardOnLoad();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initJobBoardOnLoad);
+  }
+  window.addEventListener('load', initJobBoardOnLoad);
 </script>
 </body>
 </html>
