@@ -50,6 +50,40 @@
     }
     .brand-expro { color: var(--expro); }
     .brand-job { color: var(--job); }
+    .header-nav-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .job-solo-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .job-solo-btn.active {
+      background: var(--expro);
+      color: #ffffff;
+      border-color: var(--expro);
+      box-shadow: 0 2px 6px rgba(0, 71, 171, 0.22);
+    }
+    .job-solo-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      line-height: 1;
+    }
     .seg-nav {
       display: inline-flex;
       background: #f1f5f9;
@@ -409,11 +443,16 @@
     </svg>
     <span><span class="brand-expro">ExPro</span><span class="brand-job">Job</span></span>
   </div>
-  <nav class="seg-nav">
-    <button class="seg-btn active" id="nav-jobs" onclick="switchPortal('jobs')">Jobs</button>
-    <button class="seg-btn" id="nav-pm" onclick="requestPortal('pm')">PM <span id="lock-pm">🔒</span></button>
-    <button class="seg-btn" id="nav-admin" onclick="requestPortal('admin')">Admin <span id="lock-admin">🔒</span></button>
-  </nav>
+  <div class="header-nav-group">
+    <button type="button" class="job-solo-btn active" id="nav-jobs" onclick="switchPortal('jobs')" title="Open Talent Job Board">
+      <span class="job-solo-icon" aria-hidden="true">💼</span>
+      <span>Jobs</span>
+    </button>
+    <nav class="seg-nav" aria-label="Portals">
+      <button type="button" class="seg-btn" id="nav-pm" onclick="requestPortal('pm')">PM <span id="lock-pm">🔒</span></button>
+      <button type="button" class="seg-btn" id="nav-admin" onclick="requestPortal('admin')">Admin <span id="lock-admin">🔒</span></button>
+    </nav>
+  </div>
 </header>
 
 <div class="container">
@@ -1282,7 +1321,8 @@
     autoLockOtherPortals(role);
     ['jobs', 'pm', 'admin'].forEach(p => {
       document.getElementById(`portal-${p}`).classList.toggle('hidden', p !== role);
-      document.getElementById(`nav-${p}`).classList.toggle('active', p === role);
+      const navEl = document.getElementById(`nav-${p}`);
+      if (navEl) navEl.classList.toggle('active', p === role);
     });
     if (role === 'jobs') renderJobBoard();
     if (role === 'pm') { backToPmWorkbench(); renderPmView(); }
@@ -1361,25 +1401,45 @@
   function submitInterest(e) {
     e.preventDefault();
     const cc = document.getElementById('reg-cc').value;
-    const wa = cleanPhone(document.getElementById('reg-wa').value);
+    const rawWaInput = String(document.getElementById('reg-wa').value || '').trim();
+    const wa = cleanPhone(rawWaInput);
     const fb = document.getElementById('reg-feedback');
-    const talent = masterTalent.find(t => t.cc === cc && t.wa === wa);
+
+    let talent = masterTalent.find(t => t.cc === cc && cleanPhone(t.wa) === wa);
+    if (!talent && rawWaInput) {
+      const upperQuery = rawWaInput.toUpperCase();
+      talent = masterTalent.find(t =>
+        String(t.staffId || '').toUpperCase() === upperQuery ||
+        cleanPhone(t.wa) === wa
+      );
+    }
 
     if (!talent) {
       fb.innerHTML = `<span style="color:var(--red);font-weight:700;">No matching record found. Please complete New Applicant Interview registration first.</span>`;
       return;
     }
-    if (talent.status !== 'Active' || talent.rating < 2.5) {
+    const isBlockedByRating = Number(talent.rating) > 0 && Number(talent.rating) < 2.5;
+    if (talent.status !== 'Active' || isBlockedByRating) {
       fb.innerHTML = `<span style="color:var(--red);font-weight:700;">Account status (${talent.status}) is not eligible for shift registration. Please contact HR.</span>`;
       return;
     }
-    const job = jobs.find(j => j.id === document.getElementById('reg-job-id').value);
+    const job = jobs.find(j => j.id === document.getElementById('reg-job-id').value) || jobs[0];
+    if (!job) return;
+
+    if (job.defaultDate) {
+      eventDates[job.eventId] = eventDates[job.eventId] || [];
+      if (!eventDates[job.eventId].includes(job.defaultDate)) {
+        eventDates[job.eventId].push(job.defaultDate);
+        eventDates[job.eventId].sort();
+      }
+    }
+
     assignments.push({
-      id: 'ASN-' + Date.now(),
+      id: 'ASN-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
       eventId: job.eventId,
       eventName: job.eventName,
       staffId: talent.staffId,
-      date: job.defaultDate,
+      date: job.defaultDate || getHkTodayDateStr(),
       shift: job.shift,
       zone: job.zone,
       post: job.post,
@@ -1388,8 +1448,14 @@
       shiftRating: '',
       isBackup: false
     });
-    fb.innerHTML = `<span style="color:var(--green);font-weight:700;">Interest registered for ${talent.staffId} (${talent.name}) under ${job.post}.</span>`;
-    setTimeout(closeRegModal, 1000);
+
+    // Align PM filters so newly registered Pending interest is immediately visible in PM View
+    const pmEvSel = document.getElementById('pm-event-filter');
+    if (pmEvSel) pmEvSel.value = job.eventId;
+    activePmPostFilter = 'ALL';
+
+    fb.innerHTML = `<span style="color:var(--green);font-weight:700;">Interest registered (Pending) for ${talent.staffId} (${talent.name}) — ${job.eventName} (${job.post}).</span>`;
+    setTimeout(closeRegModal, 900);
   }
 
   function openNewApplicantModal() {
@@ -1430,9 +1496,69 @@
       format: 'Phone',
       outcome: 'Scheduled'
     });
+    const applicantName = formatStandardName(document.getElementById('iv-eng').value, document.getElementById('iv-sur').value, document.getElementById('iv-giv').value);
     document.getElementById('interview-modal').classList.add('hidden');
     document.getElementById('iv-email').value = '';
-    showNotice('Interview Reserved', `15-min interview reserved (${slot}) on HR Google Calendar (${HR_CALENDAR_EMAIL}). Calendar invite & reminder details will be sent to ${email}.`);
+
+    // Build .ics calendar invite for the 15-min UTC+8 interview slot so it can be added directly to Google/Outlook/Apple Calendar
+    const slotMatch = slot.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})/);
+    let icsHref = '';
+    let icsFilename = 'ExProJob_Interview_UTC8.ics';
+    if (slotMatch) {
+      const [, datePart, startHm, endHm] = slotMatch;
+      const startCompact = `${datePart.replace(/-/g, '')}T${startHm.replace(':', '')}00`;
+      const endCompact = `${datePart.replace(/-/g, '')}T${endHm.replace(':', '')}00`;
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//ExProJob//HR Interview Scheduler//EN',
+        'CALSCALE:GREGORIAN',
+        'METHOD:REQUEST',
+        'BEGIN:VEVENT',
+        `UID:${Date.now()}@exprojob.hk`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;TZID=Asia/Hong_Kong:${startCompact}`,
+        `DTEND;TZID=Asia/Hong_Kong:${endCompact}`,
+        'SUMMARY:ExProJob 15-Min Talent Interview (UTC+8)',
+        `DESCRIPTION:15-minute HR interview for ${applicantName} (${email}). Host Calendar: ${HR_CALENDAR_EMAIL} (Asia/Hong_Kong · UTC+8).`,
+        `ORGANIZER;CN=ExPro HR:mailto:${HR_CALENDAR_EMAIL}`,
+        `ATTENDEE;CN=${applicantName};RSVP=TRUE:mailto:${email}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const icsBlob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      icsHref = URL.createObjectURL(icsBlob);
+      icsFilename = `ExProJob_Interview_${datePart}_${startHm.replace(':', '')}.ics`;
+    }
+
+    const actionsEl = document.getElementById('msg-modal-actions');
+    document.getElementById('msg-modal-title').textContent = 'Interview Reserved & Calendar Invite Ready';
+    document.getElementById('msg-modal-body').innerHTML = `
+      <div>15-min interview reserved for <strong>${applicantName}</strong> at <strong>${slot}</strong> on <strong>${HR_CALENDAR_EMAIL}</strong>.</div>
+      <div class="muted" style="margin-top:8px;">Because static GitHub Pages apps do not run a backend mail server, download the <strong>.ics</strong> calendar invite below to add it directly to your calendar or forward it to <strong>${email}</strong>:</div>
+    `;
+    actionsEl.innerHTML = '';
+    if (icsHref) {
+      const dlLink = document.createElement('a');
+      dlLink.href = icsHref;
+      dlLink.download = icsFilename;
+      dlLink.className = 'btn btn-primary';
+      dlLink.textContent = 'Download Calendar Invite (.ics)';
+      actionsEl.appendChild(dlLink);
+    }
+    const mailLink = document.createElement('a');
+    mailLink.href = `mailto:${encodeURIComponent(email)}?cc=${encodeURIComponent(HR_CALENDAR_EMAIL)}&subject=${encodeURIComponent('ExProJob 15-Min Interview (' + slot + ')')}&body=${encodeURIComponent('Interview confirmed for ' + applicantName + ' at ' + slot + ' (Asia/Hong_Kong · UTC+8).')}`;
+    mailLink.className = 'btn';
+    mailLink.textContent = 'Open Email Draft';
+    actionsEl.appendChild(mailLink);
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'btn';
+    okBtn.textContent = 'Close';
+    okBtn.onclick = closeMsgModal;
+    actionsEl.appendChild(okBtn);
+    document.getElementById('msg-modal').classList.remove('hidden');
   }
 
   /* PM PORTAL & DEDICATED FINAL ROSTER PAGE */
