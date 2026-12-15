@@ -518,7 +518,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-sm" onclick="backToPmWorkbench()">← Back to PM Workbench</button>
           <button class="btn btn-sm" onclick="exportFinalRosterCsv()">Export CSV</button>
-          <button class="btn btn-primary btn-sm" onclick="exportFinalRosterXls()">Print Roster (.xls)</button>
+          <button class="btn btn-primary btn-sm" onclick="exportFinalRosterXls()">Export Excel (.csv)</button>
           <button class="btn btn-sm" onclick="window.print()">Print Page</button>
         </div>
       </div>
@@ -684,7 +684,13 @@
           </div>
         </div>
 
-        <pre id="it-json-preview" class="mono" style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:10px;overflow-x:auto;font-size:12px;margin-bottom:14px;"></pre>
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+            <strong style="font-size:13px;">Check-In APP Roster JSON Payload (Per Event ID)</strong>
+            <span class="muted" id="it-json-summary"></span>
+          </div>
+          <pre id="it-json-preview" class="mono" style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:10px;overflow-x:auto;font-size:12px;margin:0;"></pre>
+        </div>
 
         <div class="it-source-box">
           <div>
@@ -1587,6 +1593,9 @@
     const rosterRows = assignments.filter(a => a.eventId === activeEventId && (a.status === 'Confirmed' || a.isBackup) && a.status !== 'Cancelled');
     document.getElementById('final-roster-tbody').innerHTML = rosterRows.map(a => {
       const t = masterTalent.find(x => x.staffId === a.staffId) || {};
+      const poolCellHtml = a.isBackup
+        ? `<span class="badge" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;">Backup Pool</span>`
+        : `<span style="color:#334155;">Main</span>`;
       return `
         <tr>
           <td class="mono nowrap">${a.date}_${a.staffId}_${a.shift}</td>
@@ -1597,7 +1606,7 @@
           <td class="mono nowrap">${a.shift}</td>
           <td class="nowrap">${a.zone}</td>
           <td class="nowrap">${a.post}</td>
-          <td class="nowrap">${a.isBackup ? 'Backup Pool' : 'Main'}</td>
+          <td class="nowrap">${poolCellHtml}</td>
         </tr>
       `;
     }).join('');
@@ -1833,16 +1842,30 @@
 
   function exportFinalRosterXls() {
     const evId = document.getElementById('pm-event-filter').value || 'EVT-2026-001';
-    const rowsHtml = getRosterRowsForEvent(evId).map(a => {
+    const rows = getRosterRowsForEvent(evId);
+    const escCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      ['ShiftUID', 'StaffID', 'Name', 'WhatsApp', 'Date', 'Shift', 'Location', 'Post', 'Pool'].map(escCsv).join(',')
+    ];
+    rows.forEach(a => {
       const t = masterTalent.find(x => x.staffId === a.staffId) || {};
-      return `<tr><td>${a.date}_${a.staffId}_${a.shift}</td><td>${a.staffId}</td><td>${t.name || ''}</td><td>+${t.cc || ''} ${t.wa || ''}</td><td>${a.date}</td><td>${a.shift}</td><td>${a.zone}</td><td>${a.post}</td><td>${a.isBackup ? 'Backup Pool' : 'Main'}</td></tr>`;
-    }).join('');
-    const xlsContent = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8" /></head><body><table border="1"><tr><th>ShiftUID</th><th>StaffID</th><th>Name</th><th>WhatsApp</th><th>Date</th><th>Shift</th><th>Location</th><th>Post</th><th>Pool</th></tr>${rowsHtml}</table></body></html>`;
-    const blob = new Blob([xlsContent], { type: 'application/vnd.ms-excel' });
+      lines.push([
+        `${a.date}_${a.staffId}_${a.shift}`,
+        a.staffId,
+        t.name || '',
+        `+${t.cc || ''} ${t.wa || ''}`,
+        a.date,
+        a.shift,
+        a.zone,
+        a.post,
+        a.isBackup ? 'Backup Pool' : 'Main'
+      ].map(escCsv).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${evId}_Final_Roster.xls`;
+    link.download = `${evId}_Final_Roster.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -2327,7 +2350,12 @@
   }
 
   function renderItJson() {
-    document.getElementById('it-json-preview').textContent = JSON.stringify(buildCheckInPayload(), null, 2);
+    const payload = buildCheckInPayload();
+    document.getElementById('it-json-preview').textContent = JSON.stringify(payload, null, 2);
+    const sumEl = document.getElementById('it-json-summary');
+    if (sumEl) {
+      sumEl.textContent = `File: ${payload.event_id}_CheckIn_Roster.json · Confirmed/Backup Shifts: ${payload.shifts.length}`;
+    }
     renderItIndexSource();
   }
 
