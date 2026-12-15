@@ -825,7 +825,7 @@
     <p class="muted">Time Zone: Asia/Hong_Kong (UTC+8) · Calendar updates sent by email</p>
     <form onsubmit="submitInterviewBooking(event)">
       <div class="grid-3" style="grid-template-columns:1fr 1fr 1fr;">
-        <div><label>English Name *</label><input type="text" id="iv-eng" required /></div>
+        <div><label>English Name *</label><input type="text" id="iv-eng"  /></div>
         <div><label>SURNAME *</label><input type="text" id="iv-sur" required /></div>
         <div><label>Given Name(s) *</label><input type="text" id="iv-giv" required /></div>
       </div>
@@ -929,6 +929,7 @@
         <div>
           <label>Location</label>
           <select id="bk-zone">
+            <option value="Runner">Runner</option>
             <option value="North Lobby">North Lobby</option>
             <option value="Hall 1">Hall 1</option>
             <option value="Main Concourse">Main Concourse</option>
