@@ -823,19 +823,21 @@
             <label>Country Code</label>
             <select id="reg-cc">
               <option value="852">852 (HK)</option>
-              <option value="86">86 (China)</option>
-              <option value="853">853 (Macau)</option>
-              <option value="886">886 (Taiwan)</option>
-              <option value="81">81 (Japan)</option>
-              <option value="82">82 (South Korea)</option>
-              <option value="65">65 (Singapore)</option>
-              <option value="60">60 (Malaysia)</option>
-              <option value="62">62 (Indonesia)</option>
-              <option value="63">63 (Philippines)</option>
-              <option value="61">61 (Australia)</option>
-              <option value="64">64 (New Zealand)</option>
-              <option value="44">44 (UK)</option>
-              <option value="1">1 (US / Canada)</option>
+              <option value="61">+61 (Australia)</option>
+              <option value="44">+44 (UK)</option>
+              <option value="1">+1 (US / Canada)</option>
+              <option value="91">+91 (India)</option>
+              <option value="34">+34 (Spain)</option>
+              <option value="86">+86 (China)</option>
+              <option value="853">+853 (Macau)</option>
+              <option value="886">+886 (Taiwan)</option>
+              <option value="81">+81 (Japan)</option>
+              <option value="82">+82 (South Korea)</option>
+              <option value="65">+65 (Singapore)</option>
+              <option value="60">+60 (Malaysia)</option>
+              <option value="62">+62 (Indonesia)</option>
+              <option value="63">+63 (Philippines)</option>
+              <option value="64">+64 (New Zealand)</option>
             </select>
           </div>
           <div>
@@ -968,15 +970,13 @@
       </div>
       <div class="grid-2" style="margin-top:10px;">
         <div>
-          <label>Location</label>
-          <select id="bk-zone">
-            <option value="North Lobby">North Lobby</option>
-            <option value="Hall 1">Hall 1</option>
-            <option value="Main Concourse">Main Concourse</option>
-            <option value="VIP Lounge">VIP Lounge</option>
-          </select>
+          <label>Event Name *</label>
+          <select id="bk-event" onchange="syncBackupEventPosts()"></select>
         </div>
-        <div><label>Post</label><input type="text" id="bk-post" value="Registration & VIP Check-in" required /></div>
+        <div>
+          <label>Post *</label>
+          <select id="bk-post" required></select>
+        </div>
       </div>
       <div style="margin-top:10px;">
         <label>Agreed Pay (HK$/hr) *</label>
@@ -1449,13 +1449,21 @@
     const wa = cleanPhone(rawWaInput);
     const fb = document.getElementById('reg-feedback');
 
-    let talent = masterTalent.find(t => t.cc === cc && cleanPhone(t.wa) === wa);
+    const normCc = cleanPhone(cc);
+    let talent = masterTalent.find(t => cleanPhone(t.cc) === normCc && cleanPhone(t.wa) === wa);
     if (!talent && rawWaInput) {
       const upperQuery = rawWaInput.toUpperCase();
-      talent = masterTalent.find(t =>
-        String(t.staffId || '').toUpperCase() === upperQuery ||
-        cleanPhone(t.wa) === wa
-      );
+      const byStaffId = masterTalent.find(t => String(t.staffId || '').toUpperCase() === upperQuery);
+      if (byStaffId && cleanPhone(byStaffId.cc) === normCc) {
+        talent = byStaffId;
+      }
+    }
+    if (!talent && wa) {
+      const wrongCcMatch = masterTalent.find(t => cleanPhone(t.wa) === wa && cleanPhone(t.cc) !== normCc);
+      if (wrongCcMatch) {
+        fb.innerHTML = `<span style="color:var(--red);font-weight:700;">Country code (+${normCc}) does not match the registered Country Code (+${cleanPhone(wrongCcMatch.cc)}) for this WhatsApp number in Master.Talent.</span>`;
+        return;
+      }
     }
 
     if (!talent) {
@@ -1795,7 +1803,9 @@
           <td data-label="Actions" class="nowrap">
             <div class="mobile-btn-row">
               <button class="btn btn-sm" onclick="duplicateDayRow('${a.id}')">+ Day</button>
-              <button class="btn btn-danger btn-sm" onclick="updateAssignment('${a.id}', 'status', 'Cancelled')">× Cancel</button>
+              ${a.status === 'Cancelled'
+                ? `<button class="btn btn-danger btn-sm" onclick="deleteAssignmentRow('${a.id}')">× Row</button>`
+                : `<button class="btn btn-danger btn-sm" onclick="updateAssignment('${a.id}', 'status', 'Cancelled')">× Cancel</button>`}
             </div>
           </td>
         </tr>
@@ -1867,6 +1877,12 @@
         delete postDateTargets[evId][p][d];
       });
     }
+    renderPmView();
+  }
+
+  function deleteAssignmentRow(id) {
+    assignments = assignments.filter(a => a.id !== id);
+    saveAppState();
     renderPmView();
   }
 
@@ -2067,11 +2083,33 @@
   function openBackupModal() {
     const activeStaff = masterTalent.filter(t => t.status === 'Active');
     document.getElementById('bk-staff').innerHTML = activeStaff.map(t => `<option value="${t.staffId}">${t.staffId} — ${t.name}</option>`).join('');
-    if (activePmPostFilter !== 'ALL') {
-      document.getElementById('bk-post').value = activePmPostFilter;
+
+    const uniqueEvents = [...new Map(jobs.map(j => [j.eventId, j.eventName])).entries()];
+    const activeEvId = document.getElementById('pm-event-filter').value || (uniqueEvents[0] && uniqueEvents[0][0]) || '';
+    const evSel = document.getElementById('bk-event');
+    evSel.innerHTML = uniqueEvents.map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+    if (activeEvId && uniqueEvents.some(([id]) => id === activeEvId)) {
+      evSel.value = activeEvId;
     }
+
+    syncBackupEventPosts();
     syncBackupStaffPay();
     document.getElementById('backup-modal').classList.remove('hidden');
+  }
+
+  function syncBackupEventPosts() {
+    const evId = document.getElementById('bk-event').value;
+    const evJobs = jobs.filter(j => j.eventId === evId);
+    const eventPosts = [...new Set(evJobs.map(j => j.post).filter(Boolean))];
+    const postOpts = ['Backup', ...eventPosts.filter(p => p !== 'Backup')];
+    const postSel = document.getElementById('bk-post');
+    postSel.innerHTML = postOpts.map(p => `<option value="${p}">${p}</option>`).join('');
+    postSel.value = 'Backup';
+    const firstJob = evJobs[0];
+    if (firstJob) {
+      if (firstJob.defaultDate) document.getElementById('bk-date').value = firstJob.defaultDate;
+      if (firstJob.shift) document.getElementById('bk-shift').value = firstJob.shift;
+    }
   }
 
   function syncBackupStaffPay() {
@@ -2082,18 +2120,24 @@
 
   function submitBackupStaff(e) {
     e.preventDefault();
-    const evId = document.getElementById('pm-event-filter').value;
-    const evName = jobs.find(j => j.eventId === evId)?.eventName || 'Event';
+    const evId = document.getElementById('bk-event').value || document.getElementById('pm-event-filter').value;
+    const evJobs = jobs.filter(j => j.eventId === evId);
+    const evName = evJobs[0]?.eventName || jobs.find(j => j.eventId === evId)?.eventName || 'Event';
+    const evZone = evJobs[0]?.zone || 'North Lobby';
     const staffId = document.getElementById('bk-staff').value;
     const t = masterTalent.find(x => x.staffId === staffId);
     const payVal = Number(document.getElementById('bk-pay').value);
     const dateVal = document.getElementById('bk-date').value;
+    const chosenPost = document.getElementById('bk-post').value || 'Backup';
 
     eventDates[evId] = eventDates[evId] || [];
     if (!eventDates[evId].includes(dateVal)) {
       eventDates[evId].push(dateVal);
       eventDates[evId].sort();
     }
+
+    const pmEvSel = document.getElementById('pm-event-filter');
+    if (pmEvSel) pmEvSel.value = evId;
 
     assignments.push({
       id: 'ASN-' + Date.now(),
@@ -2102,8 +2146,8 @@
       staffId,
       date: dateVal,
       shift: document.getElementById('bk-shift').value.trim(),
-      zone: document.getElementById('bk-zone').value,
-      post: document.getElementById('bk-post').value.trim(),
+      zone: evZone,
+      post: chosenPost,
       agreedPay: Number.isFinite(payVal) && payVal >= 0 ? payVal : (t ? t.rate : 90),
       status: 'Pending',
       shiftRating: '',
