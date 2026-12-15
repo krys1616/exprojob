@@ -680,12 +680,14 @@
             <div><label>Schedule Note (e.g. Extendable)</label><input type="text" id="pub-duration-note" placeholder="e.g. 3-Day Event / Extendable" /></div>
             <div>
               <label>Internal Location / Zone</label>
-              <select id="pub-zone">
+              <select id="pub-zone" onchange="toggleCustomPublishZone()">
                 <option value="Hall 1">Hall 1</option>
                 <option value="North Lobby">North Lobby</option>
                 <option value="Main Concourse">Main Concourse</option>
                 <option value="VIP Lounge">VIP Lounge</option>
+                <option value="__CUSTOM__">+ Custom Location...</option>
               </select>
+              <input type="text" id="pub-zone-custom" class="hidden" placeholder="Type new location (e.g. K11 Atrium)" style="margin-top:6px;" />
             </div>
             <div><label>Default Daily Target Headcount *</label><input type="number" id="pub-required-staff" value="5" min="1" required /></div>
           </div>
@@ -1233,9 +1235,50 @@
     { id: 'IV-2', name: 'Chloe CHEUNG Mei Ling', cc: '852', wa: '92345678', email: 'chloe.cheung@example.com', slot: `${initialWorkingDays[0]} 10:45 - 11:00 (UTC+8)`, format: 'Video', outcome: 'Scheduled' }
   ];
 
-  seedHrCalendarExternalBusy();
+  loadAppState();
+    seedHrCalendarExternalBusy();
 
   const cleanPhone = raw => String(raw || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+
+  const STORAGE_KEY = 'exprojob_state_v1';
+
+  function saveAppState() {
+    try {
+      const payload = {
+        jobs,
+        assignments,
+        interviews,
+        eventDates,
+        postDateTargets,
+        masterTalent
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {
+      // Ignore storage quota / privacy mode errors
+    }
+  }
+
+  function loadAppState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved.jobs) && saved.jobs.length) jobs = saved.jobs;
+      if (Array.isArray(saved.assignments)) assignments = saved.assignments;
+      if (Array.isArray(saved.interviews)) interviews = saved.interviews;
+      if (saved.eventDates && typeof saved.eventDates === 'object') eventDates = saved.eventDates;
+      if (saved.postDateTargets && typeof saved.postDateTargets === 'object') postDateTargets = saved.postDateTargets;
+      if (Array.isArray(saved.masterTalent) && saved.masterTalent.length) masterTalent = saved.masterTalent;
+    } catch (err) {
+      // Ignore malformed storage
+    }
+  }
+
+  function resetPersistedAppState() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+    window.location.reload();
+  }
+
 
   function formatStandardName(eng, sur, giv) {
     const cap = s => String(s || '').trim().split(/\s+/).map(w => w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : '').join(' ');
@@ -1290,6 +1333,7 @@
       switchAdminTab('publish');
     }
     if (role === 'pm') backToPmWorkbench();
+    saveAppState();
     switchPortal('jobs');
   }
 
@@ -1454,6 +1498,7 @@
     if (pmEvSel) pmEvSel.value = job.eventId;
     activePmPostFilter = 'ALL';
 
+    saveAppState();
     fb.innerHTML = `<span style="color:var(--green);font-weight:700;">Interest registered (Pending) for ${talent.staffId} (${talent.name}) — ${job.eventName} (${job.post}).</span>`;
     setTimeout(closeRegModal, 900);
   }
@@ -1497,6 +1542,7 @@
       outcome: 'Scheduled'
     });
     const applicantName = formatStandardName(document.getElementById('iv-eng').value, document.getElementById('iv-sur').value, document.getElementById('iv-giv').value);
+    saveAppState();
     document.getElementById('interview-modal').classList.add('hidden');
     document.getElementById('iv-email').value = '';
 
@@ -1535,7 +1581,7 @@
     const actionsEl = document.getElementById('msg-modal-actions');
     document.getElementById('msg-modal-title').textContent = 'Interview Reserved & Calendar Invite Ready';
     document.getElementById('msg-modal-body').innerHTML = `
-      <div>15-min interview reserved for <strong>${applicantName}</strong> at <strong>${slot}</strong> on <strong>${HR_CALENDAR_EMAIL}</strong>.</div>
+      <div>15-min interview reserved for <strong>${applicantName}</strong> at <strong>${slot}</strong> on <strong>${HR_CALENDAR_EMAIL}</strong> (status: <strong>Scheduled</strong> in Interview Queue).</div>
       <div class="muted" style="margin-top:8px;">Because static GitHub Pages apps do not run a backend mail server, download the <strong>.ics</strong> calendar invite below to add it directly to your calendar or forward it to <strong>${email}</strong>:</div>
     `;
     actionsEl.innerHTML = '';
@@ -1787,6 +1833,7 @@
     postDateTargets[evId] = postDateTargets[evId] || {};
     postDateTargets[evId][post] = postDateTargets[evId][post] || {};
     postDateTargets[evId][post][dateStr] = Math.max(0, Number(val) || 0);
+      saveAppState();
     renderPmView();
   }
 
@@ -1799,6 +1846,7 @@
       eventDates[evId].push(d);
       eventDates[evId].sort();
     }
+      saveAppState();
     renderPmView();
   }
 
@@ -1816,6 +1864,7 @@
     const row = assignments.find(a => a.id === id);
     if (!row) return;
     row[field] = val;
+      saveAppState();
     if (field === 'date' || field === 'shift') {
       const conflict = assignments.find(other => other.id !== id && other.staffId === row.staffId && other.date === row.date && other.shift === row.shift && other.status !== 'Cancelled');
       if (conflict) {
@@ -1949,6 +1998,7 @@
       isBackup: false,
       directAssigned: true
     });
+    saveAppState();
     document.getElementById('assign-direct-modal').classList.add('hidden');
     renderPmView();
   }
@@ -1998,6 +2048,7 @@
       shiftRating: '',
       isBackup: true
     });
+    saveAppState();
     document.getElementById('backup-modal').classList.add('hidden');
     renderPmView();
   }
@@ -2290,6 +2341,25 @@
     }
   }
 
+
+  function toggleCustomPublishZone() {
+    const sel = document.getElementById('pub-zone');
+    const customInp = document.getElementById('pub-zone-custom');
+    if (!sel || !customInp) return;
+    const isCustom = sel.value === '__CUSTOM__';
+    customInp.classList.toggle('hidden', !isCustom);
+    if (isCustom) customInp.focus();
+  }
+
+  function getSelectedPublishZone() {
+    const sel = document.getElementById('pub-zone');
+    const customInp = document.getElementById('pub-zone-custom');
+    if (sel && sel.value === '__CUSTOM__') {
+      return (customInp && customInp.value.trim()) || 'Custom Zone';
+    }
+    return sel ? sel.value : 'Hall 1';
+  }
+
   function publishJobOpening(e) {
     e.preventDefault();
     const isNew = document.getElementById('pub-mode').value === 'new';
@@ -2314,7 +2384,7 @@
       dateLabel,
       defaultDate: startDate,
       shift: document.getElementById('pub-shift').value.trim(),
-      zone: document.getElementById('pub-zone').value,
+      zone: getSelectedPublishZone(),
       requiredStaff: targetCount,
       description: document.getElementById('pub-desc').value.trim()
     });
@@ -2374,6 +2444,7 @@
     const iv = interviews.find(x => x.id === id);
     if (iv) {
       iv.slot = val;
+      saveAppState();
       syncHrGoogleCalendar(false);
     }
   }
@@ -2382,6 +2453,7 @@
     const iv = interviews.find(x => x.id === id);
     if (iv) {
       iv.outcome = val;
+      saveAppState();
       syncHrGoogleCalendar(false);
     }
   }
@@ -2393,6 +2465,7 @@
     masterTalent.unshift({
       staffId: newId, name: iv.name, cc: iv.cc, wa: iv.wa, email: iv.email || '', status: 'Active', rating: 0, rate: 85
     });
+    saveAppState();
     iv.outcome = 'Passed';
     renderInterviews();
     updateJotformSyncStatus(`Added ${newId} (${iv.name}) & exported CSV for Jotform`);
