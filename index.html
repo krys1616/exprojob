@@ -1562,7 +1562,7 @@
     }
 
     const locationOptions = ['North Lobby', 'Hall 1', 'Main Concourse', 'VIP Lounge'];
-    const allPostOptions = [...new Set([...posts, 'Event Supervisor', 'Registration & VIP Check-in', 'Gala Hostess'])];
+    const allPostOptions = [...new Set([...posts, ...(a.post ? [a.post] : [])])];
 
     document.getElementById('pm-table-body').innerHTML = rows.length ? rows.map(a => {
       const t = masterTalent.find(x => x.staffId === a.staffId) || { name: 'Unknown', status: 'Inactive' };
