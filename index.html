@@ -1581,8 +1581,8 @@
     const actionsEl = document.getElementById('msg-modal-actions');
     document.getElementById('msg-modal-title').textContent = 'Interview Reserved & Calendar Invite Ready';
     document.getElementById('msg-modal-body').innerHTML = `
-      <div>15-min interview reserved for <strong>${applicantName}</strong> at <strong>${slot}</strong> on <strong>${HR_CALENDAR_EMAIL}</strong> (status: <strong>Scheduled</strong> in Interview Queue).</div>
-      <div class="muted" style="margin-top:8px;">Because static GitHub Pages apps do not run a backend mail server, download the <strong>.ics</strong> calendar invite below to add it directly to your calendar or forward it to <strong>${email}</strong>:</div>
+      <div>15-min interview reserved for <strong>${applicantName}</strong> at <strong>${slot}</strong>.</div>
+      <div class="muted" style="margin-top:8px;">please download the .ics calendar invite below to add it directly to your calendar.</div>
     `;
     actionsEl.innerHTML = '';
     if (icsHref) {
@@ -1591,18 +1591,22 @@
       dlLink.download = icsFilename;
       dlLink.className = 'btn btn-primary';
       dlLink.textContent = 'Download Calendar Invite (.ics)';
+      dlLink.addEventListener('click', () => {
+        setTimeout(() => {
+          closeMsgModal();
+          document.getElementById('msg-modal-body').innerHTML = '';
+        }, 120);
+      });
       actionsEl.appendChild(dlLink);
     }
-    const mailLink = document.createElement('a');
-    mailLink.href = `mailto:${encodeURIComponent(email)}?cc=${encodeURIComponent(HR_CALENDAR_EMAIL)}&subject=${encodeURIComponent('ExProJob 15-Min Interview (' + slot + ')')}&body=${encodeURIComponent('Interview confirmed for ' + applicantName + ' at ' + slot + ' (Asia/Hong_Kong · UTC+8).')}`;
-    mailLink.className = 'btn';
-    mailLink.textContent = 'Open Email Draft';
-    actionsEl.appendChild(mailLink);
     const okBtn = document.createElement('button');
     okBtn.type = 'button';
     okBtn.className = 'btn';
     okBtn.textContent = 'Close';
-    okBtn.onclick = closeMsgModal;
+    okBtn.onclick = () => {
+      closeMsgModal();
+      document.getElementById('msg-modal-body').innerHTML = '';
+    };
     actionsEl.appendChild(okBtn);
     document.getElementById('msg-modal').classList.remove('hidden');
   }
@@ -1734,7 +1738,13 @@
       rows = [...rows].sort((a, b) => `${a.date} ${a.shift}`.localeCompare(`${b.date} ${b.shift}`));
     }
 
-    const locationOptions = ['North Lobby', 'Hall 1', 'Main Concourse', 'VIP Lounge'];
+    const publishedEventZones = jobs
+      .filter(j => j.eventId === activeEventId && j.zone)
+      .map(j => j.zone);
+    const assignmentEventZones = assignments
+      .filter(a => a.eventId === activeEventId && a.zone)
+      .map(a => a.zone);
+    const locationOptions = [...new Set([...publishedEventZones, ...assignmentEventZones, 'North Lobby', 'Hall 1', 'Main Concourse', 'VIP Lounge'])];
 
     document.getElementById('pm-table-body').innerHTML = rows.length ? rows.map(a => {
       const rowPostOptions = [...new Set([...posts, ...(a.post ? [a.post] : [])])];
@@ -1863,8 +1873,31 @@
   function updateAssignment(id, field, val) {
     const row = assignments.find(a => a.id === id);
     if (!row) return;
+    const prevVal = row[field];
+
+    if (field === 'date' || field === 'post' || field === 'status') {
+      const nextDate = field === 'date' ? val : row.date;
+      const nextStatus = field === 'status' ? val : row.status;
+      if (nextStatus !== 'Cancelled') {
+        const dupSameEventDate = assignments.find(other =>
+          other.id !== id &&
+          other.eventId === row.eventId &&
+          other.staffId === row.staffId &&
+          other.date === nextDate &&
+          other.status !== 'Cancelled'
+        );
+        if (dupSameEventDate) {
+          const talentObj = masterTalent.find(t => t.staffId === row.staffId);
+          const dispName = talentObj ? `${row.staffId} (${talentObj.name})` : row.staffId;
+          showNotice('Double Booking Prevented', `${dispName} is already booked on ${row.eventName} (${dupSameEventDate.post}) on ${nextDate}. Cannot double-book the same person on the same event and date.`);
+          renderPmView();
+          return;
+        }
+      }
+    }
+
     row[field] = val;
-      saveAppState();
+    saveAppState();
     if (field === 'date' || field === 'shift') {
       const conflict = assignments.find(other => other.id !== id && other.staffId === row.staffId && other.date === row.date && other.shift === row.shift && other.status !== 'Cancelled');
       if (conflict) {
@@ -1873,6 +1906,7 @@
           `Schedule conflict detected for ${row.staffId} on ${row.date} (${row.shift}). Delete the conflicting row?`,
           () => {
             assignments = assignments.filter(a => a.id !== conflict.id);
+            saveAppState();
             renderPmView();
           }
         );
@@ -1887,6 +1921,18 @@
     const nextDate = new Date(row.date);
     nextDate.setDate(nextDate.getDate() + 1);
     const nextDateStr = nextDate.toISOString().slice(0, 10);
+    const alreadyOnNextDate = assignments.find(a =>
+      a.eventId === row.eventId &&
+      a.staffId === row.staffId &&
+      a.date === nextDateStr &&
+      a.status !== 'Cancelled'
+    );
+    if (alreadyOnNextDate) {
+      const talentObj = masterTalent.find(t => t.staffId === row.staffId);
+      const dispName = talentObj ? `${row.staffId} (${talentObj.name})` : row.staffId;
+      showNotice('Double Booking Prevented', `${dispName} is already booked on ${row.eventName} (${alreadyOnNextDate.post}) on ${nextDateStr}.`);
+      return;
+    }
     eventDates[row.eventId] = eventDates[row.eventId] || [];
     if (!eventDates[row.eventId].includes(nextDateStr)) {
       eventDates[row.eventId].push(nextDateStr);
@@ -1945,10 +1991,18 @@
     const evId = document.getElementById('pm-event-filter').value;
     const post = document.getElementById('dir-post').value;
     const job = jobs.find(j => j.eventId === evId && j.post === post);
+    const zoneSel = document.getElementById('dir-zone');
+    const eventZones = [...new Set([
+      ...jobs.filter(j => j.eventId === evId && j.zone).map(j => j.zone),
+      'North Lobby', 'Hall 1', 'Main Concourse', 'VIP Lounge'
+    ])];
+    if (zoneSel) {
+      zoneSel.innerHTML = eventZones.map(z => `<option value="${z}">${z}</option>`).join('');
+    }
     if (job) {
       document.getElementById('dir-date').value = job.defaultDate;
       document.getElementById('dir-shift').value = job.shift;
-      document.getElementById('dir-zone').value = job.zone;
+      if (zoneSel && job.zone) zoneSel.value = job.zone;
     }
   }
 
@@ -1960,6 +2014,13 @@
     const date = document.getElementById('dir-date').value;
     const shift = document.getElementById('dir-shift').value.trim();
 
+    const sameEventDateBooking = assignments.find(a => a.eventId === evId && a.staffId === staffId && a.date === date && a.status !== 'Cancelled');
+    if (sameEventDateBooking) {
+      const talentObj = masterTalent.find(t => t.staffId === staffId);
+      const dispName = talentObj ? `${staffId} (${talentObj.name})` : staffId;
+      showNotice('Double Booking Prevented', `${dispName} is already booked on ${evName} (${sameEventDateBooking.post}) on ${date}. Please choose another staff member or date.`);
+      return;
+    }
     const conflict = assignments.find(a => a.staffId === staffId && a.date === date && a.shift === shift && a.status !== 'Cancelled');
     if (conflict) {
       showNotice('Schedule Conflict', `${staffId} is already assigned to ${conflict.eventName} (${conflict.post}) on ${date} ${shift}.`);
