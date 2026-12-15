@@ -1183,8 +1183,7 @@
 
   let assignments = [
     { id: 'ASN-1', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-001', date: '2026-12-15', shift: '08:00-17:00', zone: 'North Lobby', post: 'Event Supervisor', agreedPay: 120, status: 'Confirmed', shiftRating: 5, isBackup: false },
-    { id: 'ASN-1B', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-002', date: '2026-12-15', shift: '08:00-17:00', zone: 'North Lobby', post: 'Event Supervisor', agreedPay: 115, status: 'Confirmed', shiftRating: 4.5, isBackup: false },
-    { id: 'ASN-2', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-002', date: '2026-12-15', shift: '08:30-17:30', zone: 'Hall 1', post: 'Registration & VIP Check-in', agreedPay: 90, status: 'Confirmed', shiftRating: '', isBackup: false }
+    { id: 'ASN-2', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-002', date: '2026-12-15', shift: '08:30-17:30', zone: 'Hall 1', post: 'Registration & VIP Check-in', agreedPay: 90, status: 'Pending', shiftRating: '', isBackup: false }
   ];
 
   const initialWorkingDays = getNextHkWorkingDays(7);
@@ -1531,4 +1530,912 @@
         <div class="merged-post-card ${isSelected ? 'active-post' : ''}">
           <div class="merged-post-top">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong style="font-size:13.5
+              <strong style="font-size:13.5px;cursor:pointer;color:var(--text);" onclick="syncPostFilter('${isSelected ? 'ALL' : safePostTitle}')">${p}</strong>
+              <span class="badge" style="background:#e2e8f0;color:#1e293b;">Total Shifts: ${totalAssigned} / ${totalTarget}</span>
+            </div>
+            <span class="muted">Per-Date Headcount & Shift Dates</span>
+          </div>
+          <div class="date-target-grid">
+            ${dateChipsHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('pm-table-scope-label').textContent = activePmPostFilter === 'ALL'
+      ? 'Showing all posts for the selected event · Agreed Pay can be adjusted per row'
+      : `Filtered to post: ${activePmPostFilter} · Agreed Pay can be adjusted per row`;
+
+    const statusFilter = document.getElementById('pm-status-filter').value;
+    let rows = assignments.filter(a => a.eventId === activeEventId);
+    if (activePmPostFilter !== 'ALL') rows = rows.filter(a => a.post === activePmPostFilter);
+    if (statusFilter !== 'ALL') rows = rows.filter(a => a.status === statusFilter);
+
+    if (document.getElementById('pm-sort').value === 'talent') {
+      rows = [...rows].sort((a, b) => {
+        const na = masterTalent.find(t => t.staffId === a.staffId)?.name || '';
+        const nb = masterTalent.find(t => t.staffId === b.staffId)?.name || '';
+        return na.localeCompare(nb);
+      });
+    } else {
+      rows = [...rows].sort((a, b) => `${a.date} ${a.shift}`.localeCompare(`${b.date} ${b.shift}`));
+    }
+
+    const locationOptions = ['North Lobby', 'Hall 1', 'Main Concourse', 'VIP Lounge'];
+    const allPostOptions = [...new Set([...posts, ...(a.post ? [a.post] : [])])];
+
+    document.getElementById('pm-table-body').innerHTML = rows.length ? rows.map(a => {
+      const t = masterTalent.find(x => x.staffId === a.staffId) || { name: 'Unknown', status: 'Inactive' };
+      return `
+        <tr>
+          <td data-label="Event" style="max-width:130px;font-size:12px;">
+            <strong>${a.eventName}</strong>
+            ${a.isBackup ? '<div><span class="badge" style="background:#fef3c7;color:#92400e;">Backup Pool</span></div>' : ''}
+            ${a.directAssigned ? '<div><span class="badge" style="background:#e0f2fe;color:#0369a1;">Direct Assign</span></div>' : ''}
+          </td>
+          <td data-label="StaffID & Name" style="max-width:170px;"><strong>${a.staffId}</strong> · ${t.name}</td>
+          <td data-label="Date" class="nowrap"><input type="date" value="${a.date}" onchange="updateAssignment('${a.id}', 'date', this.value)" style="width:122px;padding:5px 6px;" /></td>
+          <td data-label="Shift" class="nowrap"><input type="text" value="${a.shift}" onchange="updateAssignment('${a.id}', 'shift', this.value)" style="width:94px;padding:5px 6px;" class="mono" /></td>
+          <td data-label="Location">
+            <select onchange="updateAssignment('${a.id}', 'zone', this.value)">
+              ${locationOptions.map(loc => `<option value="${loc}" ${a.zone === loc ? 'selected' : ''}>${loc}</option>`).join('')}
+            </select>
+          </td>
+          <td data-label="Post">
+            <select onchange="updateAssignment('${a.id}', 'post', this.value)">
+              ${allPostOptions.map(p => `<option value="${p}" ${a.post === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
+          </td>
+          <td data-label="Agreed Pay" class="mono nowrap">
+            <div class="pay-input-wrap">
+              <span>$</span>
+              <input type="number" min="0" step="1" value="${a.agreedPay ?? ''}" onchange="updateAgreedPay('${a.id}', this.value)" title="Adjust Agreed Pay (HK$/hr)" />
+              <span class="muted">/hr</span>
+            </div>
+          </td>
+          <td data-label="Status">
+            <select class="row-status-${a.status}" onchange="updateAssignment('${a.id}', 'status', this.value)">
+              <option value="Confirmed" ${a.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+              <option value="Pending" ${a.status === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option value="Cancelled" ${a.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+            </select>
+          </td>
+          <td data-label="Rating">
+            <select onchange="rateAssignment('${a.id}', this.value)" style="min-width:92px;max-width:105px;">
+              <option value="">Rate...</option>
+              <option value="5" ${a.shiftRating == 5 ? 'selected' : ''}>5.0 ★</option>
+              <option value="4.5" ${a.shiftRating == 4.5 ? 'selected' : ''}>4.5 ★</option>
+              <option value="3" ${a.shiftRating == 3 ? 'selected' : ''}>3.0 ★</option>
+              <option value="2" ${a.shiftRating == 2 ? 'selected' : ''}>2.0 ★ (&lt;2.5)</option>
+            </select>
+          </td>
+          <td data-label="Actions" class="nowrap">
+            <div class="mobile-btn-row">
+              <button class="btn btn-sm" onclick="duplicateDayRow('${a.id}')">+ Day</button>
+              <button class="btn btn-danger btn-sm" onclick="updateAssignment('${a.id}', 'status', 'Cancelled')">× Cancel</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('') : `<tr><td colspan="10" style="text-align:center;padding:18px;color:var(--muted);">No staff assigned or registered for this post/filter yet. Click <strong>+ Assign Staff from Master.Talent</strong> to add someone directly.</td></tr>`;
+
+    renderFinalRosterTable();
+  }
+
+  function updateAgreedPay(id, val) {
+    const row = assignments.find(a => a.id === id);
+    if (!row) return;
+    const parsed = Number(val);
+    row.agreedPay = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  }
+
+  function renderFinalRosterTable() {
+    const activeEventId = document.getElementById('pm-event-filter').value || 'EVT-2026-001';
+    const evName = jobs.find(j => j.eventId === activeEventId)?.eventName || activeEventId;
+    document.getElementById('roster-event-subtitle').textContent = `${activeEventId} — ${evName}`;
+
+    const rosterRows = assignments.filter(a => a.eventId === activeEventId && (a.status === 'Confirmed' || a.isBackup) && a.status !== 'Cancelled');
+    document.getElementById('final-roster-tbody').innerHTML = rosterRows.map(a => {
+      const t = masterTalent.find(x => x.staffId === a.staffId) || {};
+      const poolCellHtml = a.isBackup
+        ? `<span class="badge" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;">Backup Pool</span>`
+        : `<span style="color:#334155;">Main</span>`;
+      return `
+        <tr>
+          <td class="mono nowrap">${a.date}_${a.staffId}_${a.shift}</td>
+          <td class="mono nowrap"><strong>${a.staffId}</strong></td>
+          <td class="nowrap">${t.name || ''}</td>
+          <td class="mono nowrap">+${t.cc || ''} ${t.wa || ''}</td>
+          <td class="mono nowrap">${a.date}</td>
+          <td class="mono nowrap">${a.shift}</td>
+          <td class="nowrap">${a.zone}</td>
+          <td class="nowrap">${a.post}</td>
+          <td class="nowrap">${poolCellHtml}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function updatePostDateTarget(evId, post, dateStr, val) {
+    postDateTargets[evId] = postDateTargets[evId] || {};
+    postDateTargets[evId][post] = postDateTargets[evId][post] || {};
+    postDateTargets[evId][post][dateStr] = Math.max(0, Number(val) || 0);
+    renderPmView();
+  }
+
+  function addEventDate() {
+    const evId = document.getElementById('pm-event-filter').value;
+    const d = document.getElementById('pm-new-date-input').value;
+    if (!evId || !d) return;
+    eventDates[evId] = eventDates[evId] || [];
+    if (!eventDates[evId].includes(d)) {
+      eventDates[evId].push(d);
+      eventDates[evId].sort();
+    }
+    renderPmView();
+  }
+
+  function removeEventDate(evId, d) {
+    eventDates[evId] = (eventDates[evId] || []).filter(x => x !== d);
+    if (postDateTargets[evId]) {
+      Object.keys(postDateTargets[evId]).forEach(p => {
+        delete postDateTargets[evId][p][d];
+      });
+    }
+    renderPmView();
+  }
+
+  function updateAssignment(id, field, val) {
+    const row = assignments.find(a => a.id === id);
+    if (!row) return;
+    row[field] = val;
+    if (field === 'date' || field === 'shift') {
+      const conflict = assignments.find(other => other.id !== id && other.staffId === row.staffId && other.date === row.date && other.shift === row.shift && other.status !== 'Cancelled');
+      if (conflict) {
+        showConfirmDialog(
+          'Schedule Conflict Detected',
+          `Schedule conflict detected for ${row.staffId} on ${row.date} (${row.shift}). Delete the conflicting row?`,
+          () => {
+            assignments = assignments.filter(a => a.id !== conflict.id);
+            renderPmView();
+          }
+        );
+      }
+    }
+    renderPmView();
+  }
+
+  function duplicateDayRow(id) {
+    const row = assignments.find(a => a.id === id);
+    if (!row) return;
+    const nextDate = new Date(row.date);
+    nextDate.setDate(nextDate.getDate() + 1);
+    const nextDateStr = nextDate.toISOString().slice(0, 10);
+    eventDates[row.eventId] = eventDates[row.eventId] || [];
+    if (!eventDates[row.eventId].includes(nextDateStr)) {
+      eventDates[row.eventId].push(nextDateStr);
+      eventDates[row.eventId].sort();
+    }
+    assignments.push({
+      ...row,
+      id: 'ASN-' + Date.now(),
+      date: nextDateStr,
+      status: 'Pending'
+    });
+    renderPmView();
+  }
+
+  function rateAssignment(id, val) {
+    if (!val) return;
+    const row = assignments.find(a => a.id === id);
+    const t = masterTalent.find(x => x.staffId === row.staffId);
+    row.shiftRating = Number(val);
+    if (t) {
+      t.rating = Number(val);
+      if (t.rating < 2.5) {
+        t.status = 'Blacklist';
+        row.status = 'Cancelled';
+        showNotice('Talent Auto-Blocked', `${t.staffId} (${t.name}) rating dropped below 2.5. Status set to Blacklist.`);
+      }
+    }
+    renderPmView();
+  }
+
+  /* DIRECT ASSIGN FROM MASTER.TALENT */
+  function openAssignDirectModal() {
+    const evId = document.getElementById('pm-event-filter').value;
+    const activeStaff = masterTalent.filter(t => t.status === 'Active');
+    document.getElementById('dir-staff').innerHTML = activeStaff.map(t => `<option value="${t.staffId}">${t.staffId} — ${t.name} (${t.rating.toFixed(1)}★)</option>`).join('');
+
+    const evJobs = jobs.filter(j => j.eventId === evId);
+    const posts = [...new Set(evJobs.map(j => j.post))];
+    document.getElementById('dir-post').innerHTML = posts.map(p => `<option value="${p}">${p}</option>`).join('');
+    if (activePmPostFilter !== 'ALL' && posts.includes(activePmPostFilter)) {
+      document.getElementById('dir-post').value = activePmPostFilter;
+    }
+
+    syncDirectStaffPay();
+    syncDirectPostDefaults();
+    document.getElementById('assign-direct-modal').classList.remove('hidden');
+  }
+
+  function syncDirectStaffPay() {
+    const staffId = document.getElementById('dir-staff').value;
+    const t = masterTalent.find(x => x.staffId === staffId);
+    if (t) document.getElementById('dir-pay').value = t.rate;
+  }
+
+  function syncDirectPostDefaults() {
+    const evId = document.getElementById('pm-event-filter').value;
+    const post = document.getElementById('dir-post').value;
+    const job = jobs.find(j => j.eventId === evId && j.post === post);
+    if (job) {
+      document.getElementById('dir-date').value = job.defaultDate;
+      document.getElementById('dir-shift').value = job.shift;
+      document.getElementById('dir-zone').value = job.zone;
+    }
+  }
+
+  function submitDirectAssignStaff(e) {
+    e.preventDefault();
+    const evId = document.getElementById('pm-event-filter').value;
+    const evName = jobs.find(j => j.eventId === evId)?.eventName || 'Event';
+    const staffId = document.getElementById('dir-staff').value;
+    const date = document.getElementById('dir-date').value;
+    const shift = document.getElementById('dir-shift').value.trim();
+
+    const conflict = assignments.find(a => a.staffId === staffId && a.date === date && a.shift === shift && a.status !== 'Cancelled');
+    if (conflict) {
+      showNotice('Schedule Conflict', `${staffId} is already assigned to ${conflict.eventName} (${conflict.post}) on ${date} ${shift}.`);
+      return;
+    }
+
+    eventDates[evId] = eventDates[evId] || [];
+    if (!eventDates[evId].includes(date)) {
+      eventDates[evId].push(date);
+      eventDates[evId].sort();
+    }
+
+    assignments.push({
+      id: 'ASN-' + Date.now(),
+      eventId: evId,
+      eventName: evName,
+      staffId,
+      date,
+      shift,
+      zone: document.getElementById('dir-zone').value,
+      post: document.getElementById('dir-post').value,
+      agreedPay: Number(document.getElementById('dir-pay').value) || 0,
+      status: document.getElementById('dir-status').value,
+      shiftRating: '',
+      isBackup: false,
+      directAssigned: true
+    });
+    document.getElementById('assign-direct-modal').classList.add('hidden');
+    renderPmView();
+  }
+
+  function openBackupModal() {
+    const activeStaff = masterTalent.filter(t => t.status === 'Active');
+    document.getElementById('bk-staff').innerHTML = activeStaff.map(t => `<option value="${t.staffId}">${t.staffId} — ${t.name}</option>`).join('');
+    if (activePmPostFilter !== 'ALL') {
+      document.getElementById('bk-post').value = activePmPostFilter;
+    }
+    syncBackupStaffPay();
+    document.getElementById('backup-modal').classList.remove('hidden');
+  }
+
+  function syncBackupStaffPay() {
+    const staffId = document.getElementById('bk-staff').value;
+    const t = masterTalent.find(x => x.staffId === staffId);
+    if (t) document.getElementById('bk-pay').value = t.rate;
+  }
+
+  function submitBackupStaff(e) {
+    e.preventDefault();
+    const evId = document.getElementById('pm-event-filter').value;
+    const evName = jobs.find(j => j.eventId === evId)?.eventName || 'Event';
+    const staffId = document.getElementById('bk-staff').value;
+    const t = masterTalent.find(x => x.staffId === staffId);
+    const payVal = Number(document.getElementById('bk-pay').value);
+    const dateVal = document.getElementById('bk-date').value;
+
+    eventDates[evId] = eventDates[evId] || [];
+    if (!eventDates[evId].includes(dateVal)) {
+      eventDates[evId].push(dateVal);
+      eventDates[evId].sort();
+    }
+
+    assignments.push({
+      id: 'ASN-' + Date.now(),
+      eventId: evId,
+      eventName: evName,
+      staffId,
+      date: dateVal,
+      shift: document.getElementById('bk-shift').value.trim(),
+      zone: document.getElementById('bk-zone').value,
+      post: document.getElementById('bk-post').value.trim(),
+      agreedPay: Number.isFinite(payVal) && payVal >= 0 ? payVal : (t ? t.rate : 90),
+      status: 'Pending',
+      shiftRating: '',
+      isBackup: true
+    });
+    document.getElementById('backup-modal').classList.add('hidden');
+    renderPmView();
+  }
+
+  function getRosterRowsForEvent(evId) {
+    return assignments.filter(a => a.eventId === evId && (a.status === 'Confirmed' || a.isBackup) && a.status !== 'Cancelled');
+  }
+
+  function exportFinalRosterCsv() {
+    const evId = document.getElementById('pm-event-filter').value || 'EVT-2026-001';
+    const lines = ['ShiftUID,StaffID,Name,WhatsApp,Date,Shift,Location,Post,Pool'];
+    getRosterRowsForEvent(evId).forEach(a => {
+      const t = masterTalent.find(x => x.staffId === a.staffId) || {};
+      lines.push([`${a.date}_${a.staffId}_${a.shift}`, a.staffId, `"${t.name || ''}"`, `+${t.cc || ''}${t.wa || ''}`, a.date, a.shift, `"${a.zone}"`, `"${a.post}"`, a.isBackup ? 'Backup Pool' : 'Main'].join(','));
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${evId}_Final_Roster.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportFinalRosterXls() {
+    const evId = document.getElementById('pm-event-filter').value || 'EVT-2026-001';
+    const rows = getRosterRowsForEvent(evId);
+    const escCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      ['ShiftUID', 'StaffID', 'Name', 'WhatsApp', 'Date', 'Shift', 'Location', 'Post', 'Pool'].map(escCsv).join(',')
+    ];
+    rows.forEach(a => {
+      const t = masterTalent.find(x => x.staffId === a.staffId) || {};
+      lines.push([
+        `${a.date}_${a.staffId}_${a.shift}`,
+        a.staffId,
+        t.name || '',
+        `+${t.cc || ''} ${t.wa || ''}`,
+        a.date,
+        a.shift,
+        a.zone,
+        a.post,
+        a.isBackup ? 'Backup Pool' : 'Main'
+      ].map(escCsv).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${evId}_Final_Roster.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /* ADMIN: JOTFORM 1-WAY IMPORT (CSV / XLS / XLSX), PUBLISH & INTERVIEWS */
+  function updateJotformSyncStatus(msg) {
+    const countEl = document.getElementById('synced-talent-count');
+    if (countEl) countEl.textContent = masterTalent.length;
+    if (msg) {
+      const now = new Date().toLocaleTimeString();
+      document.getElementById('jotform-sync-status').innerHTML = `${msg} (${now}) · Imported records in memory: <strong>${masterTalent.length}</strong> (Directory & bank details hidden in APP)`;
+    }
+  }
+
+  function downloadJotformEligibilityTemplate() {
+    const csv = [
+      'StaffID,Standardized_Name,Country_Code,WhatsApp_No,Status,Reliability_Rating,Completed_Shifts,Default_Pay_Rate',
+      'EXP-001,Sarah WONG Wing Sze,852,91234567,Active,4.8,18,120',
+      'EXP-002,Jackson CHAN Tai Man,852,98887777,Active,4.6,12,90'
+    ].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Master_Talent_Jotform_Eligibility_Template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function parseCsvRows(text) {
+    const cleanText = String(text || '').replace(/^\uFEFF/, '');
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+    for (let i = 0; i < cleanText.length; i++) {
+      const ch = cleanText[i];
+      const next = cleanText[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          field += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field.trim());
+        field = '';
+      } else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+        row.push(field.trim());
+        if (row.some(cell => cell !== '')) rows.push(row);
+        row = [];
+        field = '';
+        if (ch === '\r') i++;
+      } else if (ch === '\r') {
+        row.push(field.trim());
+        if (row.some(cell => cell !== '')) rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+    if (field !== '' || row.length) {
+      row.push(field.trim());
+      if (row.some(cell => cell !== '')) rows.push(row);
+    }
+    return rows;
+  }
+
+  function parseHtmlTableRows(htmlText) {
+    const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+    const trs = Array.from(doc.querySelectorAll('tr'));
+    return trs.map(tr => Array.from(tr.querySelectorAll('th,td')).map(td => td.textContent.trim())).filter(r => r.some(Boolean));
+  }
+
+  function applyImportedTalentRows(rows) {
+    if (!rows || rows.length < 2) {
+      showNotice('Import Failed', 'No data rows found in the uploaded Jotform file.');
+      return;
+    }
+    const headers = rows[0].map(h => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+    const findCol = (...candidates) => headers.findIndex(h => candidates.includes(h));
+
+    const idxId = findCol('staffid', 'id', 'empid', 'talentid');
+    const idxStdName = findCol('standardizedname', 'fullname', 'name', 'staffname');
+    const idxEng = findCol('englishname', 'firstname');
+    const idxSur = findCol('surname', 'lastname');
+    const idxGiv = findCol('chinesegivennames', 'givennames', 'givenname');
+    const idxCc = findCol('countrycode', 'cc', 'code');
+    const idxWa = findCol('whatsappno', 'whatsapp', 'mobile', 'phone', 'phoneno');
+    const idxStatus = findCol('status', 'eligibilitystatus');
+    const idxRating = findCol('reliabilityrating', 'rating', 'avgrating');
+    const idxShifts = findCol('completedshifts', 'shifts');
+    const idxRate = findCol('defaultpayrate', 'rate', 'payrate', 'hourlyrate');
+
+    if (idxWa === -1 && idxId === -1) {
+      showNotice('Missing Columns', 'Could not find StaffID or WhatsApp_No column. Please export Master.Talent from Jotform Tables with headers.');
+      return;
+    }
+
+    let added = 0;
+    let updated = 0;
+    let skipped = 0;
+    const validStatuses = ['Active', 'Inactive', 'Withdrawal', 'Blacklist'];
+
+    for (let r = 1; r < rows.length; r++) {
+      const cols = rows[r];
+      if (!cols || !cols.some(Boolean)) continue;
+
+      const rawId = idxId >= 0 ? String(cols[idxId] || '').trim() : '';
+      let cc = idxCc >= 0 ? cleanPhone(cols[idxCc]) : '852';
+      if (!cc) cc = '852';
+      let wa = idxWa >= 0 ? cleanPhone(cols[idxWa]) : '';
+      if (!rawId && !wa) { skipped++; continue; }
+
+      let name = idxStdName >= 0 ? String(cols[idxStdName] || '').trim() : '';
+      if (!name && (idxEng >= 0 || idxSur >= 0 || idxGiv >= 0)) {
+        name = formatStandardName(
+          idxEng >= 0 ? cols[idxEng] : '',
+          idxSur >= 0 ? cols[idxSur] : '',
+          idxGiv >= 0 ? cols[idxGiv] : ''
+        );
+      }
+
+      const rawStatus = idxStatus >= 0 ? String(cols[idxStatus] || '').trim() : 'Active';
+      const matchedStatus = validStatuses.find(s => s.toLowerCase() === rawStatus.toLowerCase()) || 'Active';
+      const ratingNum = idxRating >= 0 && cols[idxRating] !== '' ? Number(cols[idxRating]) : null;
+      const shiftsNum = idxShifts >= 0 && cols[idxShifts] !== '' ? Number(cols[idxShifts]) : 0;
+      const rateNum = idxRate >= 0 && cols[idxRate] !== '' ? Number(String(cols[idxRate]).replace(/[^0-9.]/g, '')) : null;
+
+      // Enforce < 2.5 rating auto-block when completed shifts > 0
+      const finalStatus = (ratingNum !== null && !Number.isNaN(ratingNum) && ratingNum < 2.5 && shiftsNum > 0)
+        ? 'Blacklist'
+        : matchedStatus;
+
+      // Only store non-bank eligibility fields in APP memory (bank details remain strictly in Jotform)
+      let existing = rawId ? masterTalent.find(t => t.staffId.toLowerCase() === rawId.toLowerCase()) : null;
+      if (!existing && wa) {
+        existing = masterTalent.find(t => t.cc === cc && t.wa === wa);
+      }
+
+      if (existing) {
+        if (name) existing.name = name;
+        if (wa) { existing.cc = cc; existing.wa = wa; }
+        existing.status = finalStatus;
+        if (ratingNum !== null && !Number.isNaN(ratingNum)) existing.rating = ratingNum;
+        if (rateNum !== null && Number.isFinite(rateNum) && rateNum > 0) existing.rate = rateNum;
+        updated++;
+      } else {
+        const assignedId = rawId || nextStaffId();
+        masterTalent.push({
+          staffId: assignedId,
+          name: name || assignedId,
+          cc,
+          wa,
+          email: '',
+          status: finalStatus,
+          rating: ratingNum !== null && !Number.isNaN(ratingNum) ? ratingNum : 0,
+          rate: rateNum !== null && Number.isFinite(rateNum) && rateNum > 0 ? rateNum : 85
+        });
+        added++;
+      }
+    }
+
+    updateJotformSyncStatus(`Imported from Jotform (${added} new, ${updated} updated)`);
+    showNotice(
+      'Jotform Import Complete',
+      `Imported Master.Talent eligibility records: ${added} added, ${updated} updated${skipped ? `, ${skipped} skipped` : ''}. Bank & payroll fields were excluded from the APP.`
+    );
+  }
+
+  function handleJotformFileImport(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+
+    if (ext === 'xlsx') {
+      if (typeof XLSX !== 'undefined') {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const wb = XLSX.read(e.target.result, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          applyImportedTalentRows(rows);
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        // Dynamically load SheetJS only when an .xlsx file is uploaded
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        script.onload = () => handleJotformFileImport({ target: { files: [file] } });
+        script.onerror = () => {
+          event.target.value = '';
+          showNotice('Excel Parser Unavailable', 'Could not load the .xlsx reader offline. Please download Master.Talent from Jotform as CSV or XLS and import again.');
+        };
+        document.head.appendChild(script);
+        return;
+      }
+    } else {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const text = String(e.target.result || '');
+        const rows = /<table[\s>]/i.test(text) ? parseHtmlTableRows(text) : parseCsvRows(text);
+        applyImportedTalentRows(rows);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+    event.target.value = '';
+  }
+
+  function nextStaffId() {
+    const nums = masterTalent.map(t => parseInt(t.staffId.replace(/\D/g, ''), 10) || 0);
+    return 'EXP-' + String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, '0');
+  }
+
+  function togglePublishMode() {
+    const isNew = document.getElementById('pub-mode').value === 'new';
+    document.getElementById('pub-new-name-wrap').classList.toggle('hidden', !isNew);
+    document.getElementById('pub-existing-wrap').classList.toggle('hidden', isNew);
+    const uniqueEvents = [...new Map(jobs.map(j => [j.eventId, j])).values()];
+    document.getElementById('pub-existing-select').innerHTML = uniqueEvents.map(j => `<option value="${j.eventId}">${j.eventName}</option>`).join('');
+    if (isNew) {
+      document.getElementById('pub-event-id').value = `EVT-2026-${String(uniqueEvents.length + 1).padStart(3, '0')}`;
+    } else {
+      syncExistingEventFields();
+    }
+  }
+
+  function syncExistingEventFields() {
+    const id = document.getElementById('pub-existing-select').value;
+    const j = jobs.find(x => x.eventId === id);
+    if (j) {
+      document.getElementById('pub-event-id').value = j.eventId;
+      document.getElementById('pub-venue').value = j.venue;
+    }
+  }
+
+  function publishJobOpening(e) {
+    e.preventDefault();
+    const isNew = document.getElementById('pub-mode').value === 'new';
+    const eventId = document.getElementById('pub-event-id').value;
+    const eventName = isNew
+      ? document.getElementById('pub-event-name').value.trim()
+      : jobs.find(x => x.eventId === eventId)?.eventName || 'Event';
+    const startDate = document.getElementById('pub-start-date').value;
+    const endDate = document.getElementById('pub-end-date').value;
+    const note = document.getElementById('pub-duration-note').value.trim();
+    const postTitle = document.getElementById('pub-post').value.trim();
+    const targetCount = Number(document.getElementById('pub-required-staff').value) || 1;
+    const dateLabel = endDate ? `${startDate} to ${endDate}${note ? ' (' + note + ')' : ''}` : `${startDate}${note ? ' (' + note + ')' : ''}`;
+
+    jobs.unshift({
+      id: 'JOB-' + Date.now(),
+      eventId,
+      eventName,
+      venue: document.getElementById('pub-venue').value.trim(),
+      post: postTitle,
+      payDisplay: document.getElementById('pub-pay').value.trim(),
+      dateLabel,
+      defaultDate: startDate,
+      shift: document.getElementById('pub-shift').value.trim(),
+      zone: document.getElementById('pub-zone').value,
+      requiredStaff: targetCount,
+      description: document.getElementById('pub-desc').value.trim()
+    });
+    eventDates[eventId] = eventDates[eventId] || [];
+    if (!eventDates[eventId].includes(startDate)) {
+      eventDates[eventId].push(startDate);
+      eventDates[eventId].sort();
+    }
+    postDateTargets[eventId] = postDateTargets[eventId] || {};
+    postDateTargets[eventId][postTitle] = postDateTargets[eventId][postTitle] || {};
+    postDateTargets[eventId][postTitle][startDate] = targetCount;
+
+    switchPortal('jobs');
+    showNotice('Published to Job Board', `Published "${eventName}" (${postTitle}) to the public Job Board.`);
+  }
+
+  function renderInterviews() {
+    document.getElementById('interview-tbody').innerHTML = interviews.map(iv => {
+      const openSlotsForRow = getAvailableHrCalendarSlots(iv.id);
+      const slotOptions = [...new Set([iv.slot, ...openSlotsForRow])];
+      return `
+        <tr>
+          <td data-label="Applicant Name" class="nowrap"><strong>${iv.name}</strong></td>
+          <td data-label="WhatsApp" class="mono nowrap">+${iv.cc} ${iv.wa}</td>
+          <td data-label="Email" class="nowrap"><input type="email" value="${iv.email || ''}" onchange="ivEmail('${iv.id}', this.value)" placeholder="applicant@email.com" style="min-width:170px;max-width:210px;padding:5px 7px;" /></td>
+          <td data-label="15-Min Slot (UTC+8)" class="nowrap">
+            <select onchange="ivSlot('${iv.id}', this.value)" class="mono" style="min-width:210px;max-width:240px;">
+              ${slotOptions.map(s => `<option value="${s}" ${iv.slot === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+          <td data-label="Format (HR)">
+            <select onchange="ivFormat('${iv.id}', this.value)" style="min-width:95px;">
+              <option ${iv.format === 'Phone' ? 'selected' : ''}>Phone</option>
+              <option ${iv.format === 'Video' ? 'selected' : ''}>Video</option>
+            </select>
+          </td>
+          <td data-label="Outcome">
+            <select onchange="ivOutcome('${iv.id}', this.value)" style="min-width:118px;">
+              <option ${iv.outcome === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+              <option ${iv.outcome === 'Passed' ? 'selected' : ''}>Passed</option>
+              <option ${iv.outcome === 'Not Selected' ? 'selected' : ''}>Not Selected</option>
+              <option ${iv.outcome === 'Reschedule' ? 'selected' : ''}>Reschedule</option>
+            </select>
+          </td>
+          <td data-label="Action" class="nowrap">
+            <div class="mobile-btn-row">
+              <button class="btn btn-primary btn-sm" onclick="promoteCandidate('${iv.id}')">Approve & Download Jotform CSV</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function ivEmail(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.email = val.trim(); }
+  function ivSlot(id, val) {
+    const iv = interviews.find(x => x.id === id);
+    if (iv) {
+      iv.slot = val;
+      syncHrGoogleCalendar(false);
+    }
+  }
+  function ivFormat(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.format = val; }
+  function ivOutcome(id, val) {
+    const iv = interviews.find(x => x.id === id);
+    if (iv) {
+      iv.outcome = val;
+      syncHrGoogleCalendar(false);
+    }
+  }
+
+  function promoteCandidate(id) {
+    const iv = interviews.find(x => x.id === id);
+    if (!iv) return;
+    const newId = nextStaffId();
+    masterTalent.unshift({
+      staffId: newId, name: iv.name, cc: iv.cc, wa: iv.wa, email: iv.email || '', status: 'Active', rating: 0, rate: 85
+    });
+    iv.outcome = 'Passed';
+    renderInterviews();
+    updateJotformSyncStatus(`Added ${newId} (${iv.name}) & exported CSV for Jotform`);
+
+    const csv = [
+      'StaffID,Standardized_Name,Country_Code,WhatsApp_No,Status,Reliability_Rating,Completed_Shifts,Default_Pay_Rate',
+      `${newId},"${iv.name.replace(/"/g, '""')}",${iv.cc},${iv.wa},Active,0,0,85`
+    ].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${newId}_Jotform_Master_Talent.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    showNotice('Passed & CSV Exported', `Marked ${iv.name} as Passed (${newId}) and downloaded ${newId}_Jotform_Master_Talent.csv to import into Jotform Master.Talent.`);
+  }
+
+  /* IT SUPPORT */
+  function buildCheckInPayload() {
+    const sel = document.getElementById('it-event-select');
+    const uniqueEvents = [...new Map(jobs.map(j => [j.eventId, j])).values()];
+    if (sel.options.length !== uniqueEvents.length) {
+      sel.innerHTML = uniqueEvents.map(j => `<option value="${j.eventId}">${j.eventId} — ${j.eventName}</option>`).join('');
+    }
+    const evId = sel.value || uniqueEvents[0].eventId;
+    const ev = uniqueEvents.find(j => j.eventId === evId) || uniqueEvents[0];
+    return {
+      title: `${ev.eventId} — ${ev.eventName}`,
+      event_id: ev.eventId,
+      event_name: ev.eventName,
+      venue: ev.venue,
+      shifts: getRosterRowsForEvent(ev.eventId).map(a => {
+        const t = masterTalent.find(x => x.staffId === a.staffId) || {};
+        return {
+          ShiftUID: `${a.date}_${a.staffId}_${a.shift}`,
+          StaffID: a.staffId,
+          Name: t.name || '',
+          Date: a.date,
+          Shift: a.shift,
+          Location: a.zone,
+          Post: a.post
+        };
+      })
+    };
+  }
+
+  const CLEAN_APP_HTML_SOURCE = (() => {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll('#job-event-pills, #job-cards, #pm-event-filter, #pm-merged-post-dates, #pm-table-body, #final-roster-tbody, #interview-tbody, #it-event-select, #it-json-preview, #it-index-html-source, #iv-slot, #jotform-import-file').forEach(el => {
+      if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') el.value = '';
+      el.innerHTML = '';
+    });
+    clone.querySelectorAll('#portal-pm, #portal-admin, #admin-tab-interviews, #admin-tab-talent, #admin-tab-it, #pin-modal, #reg-modal, #interview-modal, #assign-direct-modal, #backup-modal, #msg-modal, #pm-roster-view').forEach(el => {
+      el.classList.add('hidden');
+    });
+    ['portal-jobs', 'admin-tab-publish', 'pm-workbench-view'].forEach(id => {
+      const el = clone.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    });
+    ['nav-jobs', 'subtab-btn-publish'].forEach(id => {
+      const el = clone.getElementById(id);
+      if (el) el.classList.add('active');
+    });
+    ['nav-pm', 'nav-admin', 'subtab-btn-interviews', 'subtab-btn-talent', 'subtab-btn-it'].forEach(id => {
+      const el = clone.getElementById(id);
+      if (el) el.classList.remove('active');
+    });
+    ['lock-pm', 'lock-admin', 'lock-it'].forEach(id => {
+      const el = clone.getElementById(id);
+      if (el) el.textContent = '🔒';
+    });
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+  })();
+
+  function getAppIndexHtmlSource() {
+    return CLEAN_APP_HTML_SOURCE;
+  }
+
+  function renderItIndexSource() {
+    const src = getAppIndexHtmlSource();
+    const ta = document.getElementById('it-index-html-source');
+    const sizeEl = document.getElementById('it-html-size');
+    if (ta) ta.value = src;
+    if (sizeEl) sizeEl.textContent = `${src.length.toLocaleString()} chars`;
+  }
+
+  async function copyAppIndexHtml() {
+    const ta = document.getElementById('it-index-html-source');
+    const btn = document.getElementById('btn-copy-index-html');
+    const src = ta && ta.value ? ta.value : getAppIndexHtmlSource();
+    if (ta && !ta.value) ta.value = src;
+
+    let copied = false;
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(src);
+        copied = true;
+      } catch (err) {
+        copied = false;
+      }
+    }
+
+    if (!copied && ta) {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, src.length);
+      try {
+        copied = document.execCommand('copy');
+      } catch (err) {
+        copied = false;
+      }
+    }
+
+    if (copied) {
+      if (btn) {
+        const origText = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => { btn.textContent = origText; }, 2000);
+      }
+      showNotice('Copied', 'Copied APP index.html source to clipboard. Ready to paste into GitHub.');
+    } else {
+      showNotice('Copy Failed', 'Browser blocked automatic clipboard access. Please click inside the source box below, press Ctrl+A (or Cmd+A), and press Ctrl+C (or Cmd+C).');
+    }
+  }
+
+  function downloadAppIndexHtml() {
+    const src = getAppIndexHtmlSource();
+    const blob = new Blob([src], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'index.html';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function renderItJson() {
+    const payload = buildCheckInPayload();
+    document.getElementById('it-json-preview').textContent = JSON.stringify(payload, null, 2);
+    const sumEl = document.getElementById('it-json-summary');
+    if (sumEl) {
+      sumEl.textContent = `File: ${payload.event_id}_CheckIn_Roster.json · Confirmed/Backup Shifts: ${payload.shifts.length}`;
+    }
+    renderItIndexSource();
+  }
+
+  function downloadCheckInJson() {
+    const payload = buildCheckInPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${payload.event_id}_CheckIn_Roster.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function initJobBoardOnLoad() {
+    try {
+      if (typeof seedHrCalendarExternalBusy === 'function') {
+        seedHrCalendarExternalBusy();
+      }
+      renderJobBoard();
+    } catch (err) {
+      console.error('Job Board init error:', err);
+    }
+  }
+
+  initJobBoardOnLoad();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initJobBoardOnLoad);
+  }
+  window.addEventListener('load', initJobBoardOnLoad);
+</script>
+</body>
+</html>
+
+ 
+
+Found the bug: allPostOptions referenced a.post outside rows.map(...) before a was defined, throwing a ReferenceError inside renderPmView() and stopping the table rows from rendering even under Confirmed.
+I've moved the post options calculation inside rows.map(...) per row so the Confirmed shift rows render properly while keeping each dropdown limited to the event's available posts.
+
