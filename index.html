@@ -1143,13 +1143,14 @@
     { id: 'ASN-2', eventId: 'EVT-2026-001', eventName: 'Winter Tech Summit 2026', staffId: 'EXP-002', date: '2026-12-15', shift: '08:30-17:30', zone: 'Hall 1', post: 'Registration & VIP Check-in', agreedPay: 90, status: 'Pending', shiftRating: '', isBackup: false }
   ];
 
-  seedHrCalendarExternalBusy();
   const initialWorkingDays = getNextHkWorkingDays(7);
 
   let interviews = [
     { id: 'IV-1', name: 'Krystal CHEUNG Krystal', cc: '852', wa: '62016683', email: 'krystal.cheung@example.com', slot: `${initialWorkingDays[0]} 10:30 - 10:45 (UTC+8)`, format: 'Phone', outcome: 'Scheduled' },
     { id: 'IV-2', name: 'Chloe CHEUNG Mei Ling', cc: '852', wa: '92345678', email: 'chloe.cheung@example.com', slot: `${initialWorkingDays[0]} 10:45 - 11:00 (UTC+8)`, format: 'Video', outcome: 'Scheduled' }
   ];
+
+  seedHrCalendarExternalBusy();
 
   const cleanPhone = raw => String(raw || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
 
