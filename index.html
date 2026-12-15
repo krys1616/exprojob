@@ -697,10 +697,36 @@
             <textarea id="pub-desc" rows="2" required placeholder="Describe duties, dress code, and briefing requirements for this post..."></textarea>
           </div>
 
-          <div style="margin-top:12px;">
-            <button type="submit" class="btn btn-primary">Publish to Job Board</button>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary" id="pub-submit-btn">Publish to Job Board</button>
+            <button type="button" class="btn hidden" id="pub-cancel-edit-btn" onclick="cancelEditJobOpening()">Cancel Edit</button>
           </div>
         </form>
+      </div>
+
+      <div class="card table-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;font-size:15px;">Published Events & Job Openings (Edit or Delete)</h3>
+            <div class="muted">Edit any posted event/post to update the Job Board, or delete expired/old events and their shifts.</div>
+          </div>
+          <input type="hidden" id="pub-editing-job-id" value="" />
+        </div>
+        <table class="mobile-stack-table">
+          <thead>
+            <tr>
+              <th>Event ID</th>
+              <th>Event Name</th>
+              <th>Post Title</th>
+              <th>Venue & Zone</th>
+              <th>Dates & Shift</th>
+              <th>Pay</th>
+              <th>Target</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-published-jobs-tbody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -1371,6 +1397,7 @@
     if (role === 'jobs') renderJobBoard();
     if (role === 'pm') { backToPmWorkbench(); renderPmView(); }
     if (role === 'admin') {
+      renderAdminPublishedJobs();
       switchAdminTab('publish');
       updateJotformSyncStatus();
       togglePublishMode();
@@ -1387,6 +1414,7 @@
       document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== tab);
       document.getElementById(`subtab-btn-${t}`).classList.toggle('active', t === tab);
     });
+    if (tab === 'publish') renderAdminPublishedJobs();
     if (tab === 'interviews') syncHrGoogleCalendar(false);
     if (tab === 'talent') updateJotformSyncStatus();
     if (tab === 'it') renderItJson();
@@ -1586,25 +1614,47 @@
       icsFilename = `ExProJob_Interview_${datePart}_${startHm.replace(':', '')}.ics`;
     }
 
+    // Auto-trigger .ics download so exprohk.admin@gmail.com / applicant calendar gets the event immediately
+    let gcalHref = '';
+    if (slotMatch) {
+      const [, datePart, startHm, endHm] = slotMatch;
+      const gStart = `${datePart.replace(/-/g, '')}T${startHm.replace(':', '')}00`;
+      const gEnd = `${datePart.replace(/-/g, '')}T${endHm.replace(':', '')}00`;
+      const titleEnc = encodeURIComponent(`ExProJob 15-Min Interview — ${applicantName}`);
+      const detailsEnc = encodeURIComponent(`Applicant: ${applicantName} (${email}) | Slot: ${slot} | Host: ${HR_CALENDAR_EMAIL}`);
+      gcalHref = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${titleEnc}&dates=${gStart}/${gEnd}&ctz=Asia/Hong_Kong&details=${detailsEnc}&add=${encodeURIComponent(HR_CALENDAR_EMAIL)}`;
+    }
+    if (icsHref) {
+      const autoLink = document.createElement('a');
+      autoLink.href = icsHref;
+      autoLink.download = icsFilename;
+      document.body.appendChild(autoLink);
+      autoLink.click();
+      document.body.removeChild(autoLink);
+    }
+
     const actionsEl = document.getElementById('msg-modal-actions');
-    document.getElementById('msg-modal-title').textContent = 'Interview Reserved & Calendar Invite Ready';
+    document.getElementById('msg-modal-title').textContent = 'Interview Scheduled — Sync to HR Calendar';
     document.getElementById('msg-modal-body').innerHTML = `
-      <div>15-min interview reserved for <strong>${applicantName}</strong> at <strong>${slot}</strong>.</div>
-      <div class="muted" style="margin-top:8px;">please download the .ics calendar invite below to add it directly to your calendar.</div>
+      <div>15-min interview scheduled for <strong>${applicantName}</strong> at <strong>${slot}</strong>.</div>
+      <div class="muted" style="margin-top:8px;">Calendar invite (<strong>${icsFilename}</strong>) downloaded automatically. Click below to add directly to <strong>${HR_CALENDAR_EMAIL}</strong> Google Calendar (UTC+8).</div>
     `;
     actionsEl.innerHTML = '';
+    if (gcalHref) {
+      const gcalLink = document.createElement('a');
+      gcalLink.href = gcalHref;
+      gcalLink.target = '_blank';
+      gcalLink.rel = 'noopener noreferrer';
+      gcalLink.className = 'btn btn-primary';
+      gcalLink.textContent = 'Add to Google Calendar';
+      actionsEl.appendChild(gcalLink);
+    }
     if (icsHref) {
       const dlLink = document.createElement('a');
       dlLink.href = icsHref;
       dlLink.download = icsFilename;
-      dlLink.className = 'btn btn-primary';
-      dlLink.textContent = 'Download Calendar Invite (.ics)';
-      dlLink.addEventListener('click', () => {
-        setTimeout(() => {
-          closeMsgModal();
-          document.getElementById('msg-modal-body').innerHTML = '';
-        }, 120);
-      });
+      dlLink.className = 'btn';
+      dlLink.textContent = 'Download .ics Again';
       actionsEl.appendChild(dlLink);
     }
     const okBtn = document.createElement('button');
@@ -2465,8 +2515,101 @@
     return sel ? sel.value : 'Hall 1';
   }
 
+  function renderAdminPublishedJobs() {
+    const tbody = document.getElementById('admin-published-jobs-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = jobs.length ? jobs.map(j => `
+      <tr>
+        <td data-label="Event ID" class="mono nowrap"><strong>${j.eventId}</strong></td>
+        <td data-label="Event Name"><strong>${j.eventName}</strong></td>
+        <td data-label="Post Title"><span class="badge" style="background:#e0f2fe;color:#0369a1;">${j.post}</span></td>
+        <td data-label="Venue & Zone">${j.venue} · <span class="muted">${j.zone || ''}</span></td>
+        <td data-label="Dates & Shift" class="mono">${j.dateLabel || j.defaultDate || ''}<br><span class="muted">${j.shift}</span></td>
+        <td data-label="Pay" class="nowrap"><strong>${j.payDisplay}</strong></td>
+        <td data-label="Target" class="mono nowrap">${j.requiredStaff || 1}</td>
+        <td data-label="Actions" class="nowrap">
+          <div class="mobile-btn-row">
+            <button type="button" class="btn btn-sm" onclick="editJobOpening('${j.id}')">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteJobOpening('${j.id}')">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('') : `<tr><td colspan="8" style="text-align:center;padding:16px;color:var(--muted);">No published events or job openings yet.</td></tr>`;
+  }
+
+  function editJobOpening(jobId) {
+    const j = jobs.find(x => x.id === jobId);
+    if (!j) return;
+    document.getElementById('pub-editing-job-id').value = j.id;
+    document.getElementById('pub-mode').value = 'new';
+    togglePublishMode();
+    document.getElementById('pub-event-name').value = j.eventName;
+    document.getElementById('pub-event-id').value = j.eventId;
+    document.getElementById('pub-venue').value = j.venue;
+    document.getElementById('pub-post').value = j.post;
+    document.getElementById('pub-pay').value = j.payDisplay;
+    document.getElementById('pub-start-date').value = j.defaultDate || '2026-12-20';
+    const rangeMatch = String(j.dateLabel || '').match(/^(\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})(?:\s*\(([^)]+)\))?/);
+    const singleMatch = String(j.dateLabel || '').match(/^(\d{4}-\d{2}-\d{2})(?:\s*\(([^)]+)\))?/);
+    document.getElementById('pub-end-date').value = rangeMatch ? rangeMatch[2] : '';
+    document.getElementById('pub-duration-note').value = rangeMatch ? (rangeMatch[3] || '') : (singleMatch ? (singleMatch[2] || '') : '');
+    document.getElementById('pub-shift').value = j.shift;
+    const zoneSel = document.getElementById('pub-zone');
+    const customInp = document.getElementById('pub-zone-custom');
+    const presetZones = ['Hall 1', 'North Lobby', 'Main Concourse', 'VIP Lounge'];
+    if (presetZones.includes(j.zone)) {
+      zoneSel.value = j.zone;
+      customInp.classList.add('hidden');
+      customInp.value = '';
+    } else {
+      zoneSel.value = '__CUSTOM__';
+      customInp.classList.remove('hidden');
+      customInp.value = j.zone || '';
+    }
+    document.getElementById('pub-required-staff').value = j.requiredStaff || 1;
+    document.getElementById('pub-desc').value = j.description || '';
+    document.getElementById('pub-submit-btn').textContent = 'Save Changes to Job Board';
+    document.getElementById('pub-cancel-edit-btn').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelEditJobOpening() {
+    document.getElementById('pub-editing-job-id').value = '';
+    document.getElementById('pub-event-name').value = '';
+    document.getElementById('pub-post').value = '';
+    document.getElementById('pub-pay').value = '';
+    document.getElementById('pub-end-date').value = '';
+    document.getElementById('pub-duration-note').value = '';
+    document.getElementById('pub-desc').value = '';
+    document.getElementById('pub-submit-btn').textContent = 'Publish to Job Board';
+    document.getElementById('pub-cancel-edit-btn').classList.add('hidden');
+    togglePublishMode();
+  }
+
+  function deleteJobOpening(jobId) {
+    const targetJob = jobs.find(x => x.id === jobId);
+    if (!targetJob) return;
+    const remainingSameEvent = jobs.filter(x => x.id !== jobId && x.eventId === targetJob.eventId);
+    jobs = jobs.filter(x => x.id !== jobId);
+    if (!remainingSameEvent.length) {
+      assignments = assignments.filter(a => a.eventId !== targetJob.eventId);
+      delete eventDates[targetJob.eventId];
+      delete postDateTargets[targetJob.eventId];
+    } else {
+      assignments = assignments.filter(a => !(a.eventId === targetJob.eventId && a.post === targetJob.post));
+      if (postDateTargets[targetJob.eventId]) {
+        delete postDateTargets[targetJob.eventId][targetJob.post];
+      }
+    }
+    saveAppState();
+    renderAdminPublishedJobs();
+    renderJobBoard();
+    showNotice('Deleted', `Removed "${targetJob.post}" from "${targetJob.eventName}".`);
+  }
+
   function publishJobOpening(e) {
     e.preventDefault();
+    const editingId = document.getElementById('pub-editing-job-id').value;
     const isNew = document.getElementById('pub-mode').value === 'new';
     const eventId = document.getElementById('pub-event-id').value;
     const eventName = isNew
@@ -2478,21 +2621,64 @@
     const postTitle = document.getElementById('pub-post').value.trim();
     const targetCount = Number(document.getElementById('pub-required-staff').value) || 1;
     const dateLabel = endDate ? `${startDate} to ${endDate}${note ? ' (' + note + ')' : ''}` : `${startDate}${note ? ' (' + note + ')' : ''}`;
+    const chosenZone = getSelectedPublishZone();
+    const chosenVenue = document.getElementById('pub-venue').value.trim();
+    const chosenPay = document.getElementById('pub-pay').value.trim();
+    const chosenShift = document.getElementById('pub-shift').value.trim();
+    const chosenDesc = document.getElementById('pub-desc').value.trim();
 
-    jobs.unshift({
-      id: 'JOB-' + Date.now(),
-      eventId,
-      eventName,
-      venue: document.getElementById('pub-venue').value.trim(),
-      post: postTitle,
-      payDisplay: document.getElementById('pub-pay').value.trim(),
-      dateLabel,
-      defaultDate: startDate,
-      shift: document.getElementById('pub-shift').value.trim(),
-      zone: getSelectedPublishZone(),
-      requiredStaff: targetCount,
-      description: document.getElementById('pub-desc').value.trim()
-    });
+    if (editingId) {
+      const idx = jobs.findIndex(x => x.id === editingId);
+      if (idx !== -1) {
+        const oldPost = jobs[idx].post;
+        jobs[idx] = {
+          ...jobs[idx],
+          eventId,
+          eventName,
+          venue: chosenVenue,
+          post: postTitle,
+          payDisplay: chosenPay,
+          dateLabel,
+          defaultDate: startDate,
+          shift: chosenShift,
+          zone: chosenZone,
+          requiredStaff: targetCount,
+          description: chosenDesc
+        };
+        jobs.forEach(j => {
+          if (j.eventId === eventId) {
+            j.eventName = eventName;
+            j.venue = chosenVenue;
+          }
+        });
+        assignments.forEach(a => {
+          if (a.eventId === eventId) {
+            a.eventName = eventName;
+            if (a.post === oldPost) {
+              a.post = postTitle;
+              a.zone = chosenZone;
+            }
+          }
+        });
+      }
+      cancelEditJobOpening();
+    } else {
+      jobs.unshift({
+        id: 'JOB-' + Date.now(),
+        eventId,
+        eventName,
+        venue: chosenVenue,
+        post: postTitle,
+        payDisplay: chosenPay,
+        dateLabel,
+        defaultDate: startDate,
+        shift: chosenShift,
+        zone: chosenZone,
+        requiredStaff: targetCount,
+        description: chosenDesc
+      });
+    }
+
     eventDates[eventId] = eventDates[eventId] || [];
     if (!eventDates[eventId].includes(startDate)) {
       eventDates[eventId].push(startDate);
@@ -2502,8 +2688,10 @@
     postDateTargets[eventId][postTitle] = postDateTargets[eventId][postTitle] || {};
     postDateTargets[eventId][postTitle][startDate] = targetCount;
 
+    saveAppState();
+    renderAdminPublishedJobs();
     switchPortal('jobs');
-    showNotice('Published to Job Board', `Published "${eventName}" (${postTitle}) to the public Job Board.`);
+    showNotice('Saved to Job Board', `Updated "${eventName}" (${postTitle}) on the Job Board.`);
   }
 
   function renderInterviews() {
@@ -2536,7 +2724,9 @@
           </td>
           <td data-label="Action" class="nowrap">
             <div class="mobile-btn-row">
-              <button class="btn btn-primary btn-sm" onclick="promoteCandidate('${iv.id}')">Approve & Download Jotform CSV</button>
+              ${iv.outcome === 'Not Selected'
+                ? `<button type="button" class="btn btn-danger btn-sm" onclick="downloadNotSelectedRecord('${iv.id}')">Not Selected</button>`
+                : `<button type="button" class="btn btn-primary btn-sm" onclick="promoteCandidate('${iv.id}')">Approve & Download Jotform CSV</button>`}
             </div>
           </td>
         </tr>
@@ -2561,6 +2751,35 @@
       saveAppState();
       syncHrGoogleCalendar(false);
     }
+  }
+
+  function downloadNotSelectedRecord(id) {
+    const iv = interviews.find(x => x.id === id);
+    if (!iv) return;
+    const allNotSelected = interviews.filter(x => x.outcome === 'Not Selected' || x.id === id);
+    const escCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const lines = [
+      ['Applicant_Name', 'WhatsApp', 'Email', 'Slot_UTC8', 'Format', 'Outcome', 'Recorded_At'].map(escCsv).join(',')
+    ];
+    allNotSelected.forEach(item => {
+      lines.push([
+        item.name || '',
+        `+${item.cc || ''} ${item.wa || ''}`,
+        item.email || '',
+        item.slot || '',
+        item.format || '',
+        'Not Selected',
+        new Date().toISOString()
+      ].map(escCsv).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Not_Selected_Applicants_${getHkTodayDateStr()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showNotice('Not Selected Record Exported', `Exported Not Selected applicants to Not_Selected_Applicants_${getHkTodayDateStr()}.csv for Excel record.`);
   }
 
   function promoteCandidate(id) {
@@ -2619,36 +2838,36 @@
     };
   }
 
-  const CLEAN_APP_HTML_SOURCE = (() => {
-    const clone = document.documentElement.cloneNode(true);
-    clone.querySelectorAll('#job-event-pills, #job-cards, #pm-event-filter, #pm-merged-post-dates, #pm-table-body, #final-roster-tbody, #interview-tbody, #it-event-select, #it-json-preview, #it-index-html-source, #iv-slot, #jotform-import-file').forEach(el => {
-      if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') el.value = '';
-      el.innerHTML = '';
-    });
-    clone.querySelectorAll('#portal-pm, #portal-admin, #admin-tab-interviews, #admin-tab-talent, #admin-tab-it, #pin-modal, #reg-modal, #interview-modal, #assign-direct-modal, #backup-modal, #msg-modal, #pm-roster-view').forEach(el => {
-      el.classList.add('hidden');
-    });
-    ['portal-jobs', 'admin-tab-publish', 'pm-workbench-view'].forEach(id => {
-      const el = clone.getElementById(id);
-      if (el) el.classList.remove('hidden');
-    });
-    ['nav-jobs', 'subtab-btn-publish'].forEach(id => {
-      const el = clone.getElementById(id);
-      if (el) el.classList.add('active');
-    });
-    ['nav-pm', 'nav-admin', 'subtab-btn-interviews', 'subtab-btn-talent', 'subtab-btn-it'].forEach(id => {
-      const el = clone.getElementById(id);
-      if (el) el.classList.remove('active');
-    });
-    ['lock-pm', 'lock-admin', 'lock-it'].forEach(id => {
-      const el = clone.getElementById(id);
-      if (el) el.textContent = '🔒';
-    });
-    return '<!DOCTYPE html>\n' + clone.outerHTML;
-  })();
-
   function getAppIndexHtmlSource() {
-    return CLEAN_APP_HTML_SOURCE;
+    try {
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelectorAll('#job-event-pills, #job-cards, #pm-event-filter, #pm-merged-post-dates, #pm-table-body, #final-roster-tbody, #interview-tbody, #it-event-select, #it-json-preview, #it-index-html-source, #iv-slot, #jotform-import-file').forEach(el => {
+        if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') el.value = '';
+        el.innerHTML = '';
+      });
+      clone.querySelectorAll('#portal-pm, #portal-admin, #admin-tab-interviews, #admin-tab-talent, #admin-tab-it, #pin-modal, #reg-modal, #interview-modal, #assign-direct-modal, #backup-modal, #msg-modal, #pm-roster-view').forEach(el => {
+        el.classList.add('hidden');
+      });
+      ['portal-jobs', 'admin-tab-publish', 'pm-workbench-view'].forEach(id => {
+        const el = clone.getElementById(id);
+        if (el) el.classList.remove('hidden');
+      });
+      ['nav-jobs', 'subtab-btn-publish'].forEach(id => {
+        const el = clone.getElementById(id);
+        if (el) el.classList.add('active');
+      });
+      ['nav-pm', 'nav-admin', 'subtab-btn-interviews', 'subtab-btn-talent', 'subtab-btn-it'].forEach(id => {
+        const el = clone.getElementById(id);
+        if (el) el.classList.remove('active');
+      });
+      ['lock-pm', 'lock-admin', 'lock-it'].forEach(id => {
+        const el = clone.getElementById(id);
+        if (el) el.textContent = '🔒';
+      });
+      const out = '<!DOCTYPE html>\n' + clone.outerHTML;
+      if (out && out.length > 500) return out;
+    } catch (err) {}
+    return document.documentElement ? ('<!DOCTYPE html>\n' + document.documentElement.outerHTML) : '';
   }
 
   function renderItIndexSource() {
