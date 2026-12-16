@@ -894,7 +894,7 @@
     <p class="muted">Time Zone: Asia/Hong_Kong (UTC+8) · Calendar updates sent by email</p>
     <form onsubmit="submitInterviewBooking(event)">
       <div class="grid-3" style="grid-template-columns:1fr 1fr 1fr;">
-        <div><label>English Name *</label><input type="text" id="iv-eng" required /></div>
+        <div><label>English Name (Optional)</label><input type="text" id="iv-eng" /></div>
         <div><label>SURNAME *</label><input type="text" id="iv-sur" required /></div>
         <div><label>Given Name(s) *</label><input type="text" id="iv-giv" required /></div>
       </div>
@@ -1500,7 +1500,7 @@
     }
     const isBlockedByRating = Number(talent.rating) > 0 && Number(talent.rating) < 2.5;
     if (talent.status !== 'Active' || isBlockedByRating) {
-      fb.innerHTML = `<span style="color:var(--red);font-weight:700;">Account status (${talent.status}) is not eligible for shift registration. Please contact HR.</span>`;
+      fb.innerHTML = `<span style="color:var(--red);font-weight:700;">Account status is not eligible for shift registration. Please contact HR.</span>`;
       return;
     }
     const job = jobs.find(j => j.id === document.getElementById('reg-job-id').value) || jobs[0];
@@ -1550,6 +1550,7 @@
     if (noteEl && workingDays.length) {
       noteEl.textContent = '';
     }
+    clearInterviewFormPrivacy();
     document.getElementById('interview-modal').classList.remove('hidden');
   }
 
@@ -1633,40 +1634,37 @@
       document.body.removeChild(autoLink);
     }
 
+    clearInterviewFormPrivacy();
+
+    const finishAndClosePrivacy = () => {
+      closeMsgModal();
+      document.getElementById('msg-modal-body').innerHTML = '';
+      document.getElementById('msg-modal-actions').innerHTML = '';
+      clearInterviewFormPrivacy();
+    };
+
     const actionsEl = document.getElementById('msg-modal-actions');
     document.getElementById('msg-modal-title').textContent = 'Interview Scheduled — Sync to HR Calendar';
     document.getElementById('msg-modal-body').innerHTML = `
       <div>15-min interview scheduled for <strong>${applicantName}</strong> at <strong>${slot}</strong>.</div>
-      <div class="muted" style="margin-top:8px;">Calendar invite (<strong>${icsFilename}</strong>) downloaded automatically. Click below to add directly to <strong>${HR_CALENDAR_EMAIL}</strong> Google Calendar (UTC+8).</div>
+      <div class="muted" style="margin-top:8px;">Calendar invite (<strong>${icsFilename}</strong>) downloaded automatically, please add directly to your Google Calendar (UTC+8).</div>
     `;
     actionsEl.innerHTML = '';
-    if (gcalHref) {
-      const gcalLink = document.createElement('a');
-      gcalLink.href = gcalHref;
-      gcalLink.target = '_blank';
-      gcalLink.rel = 'noopener noreferrer';
-      gcalLink.className = 'btn btn-primary';
-      gcalLink.textContent = 'Add to Google Calendar';
-      actionsEl.appendChild(gcalLink);
-    }
     if (icsHref) {
       const dlLink = document.createElement('a');
       dlLink.href = icsHref;
       dlLink.download = icsFilename;
       dlLink.className = 'btn';
       dlLink.textContent = 'Download .ics Again';
+      dlLink.addEventListener('click', () => {
+        setTimeout(finishAndClosePrivacy, 250);
+      });
       actionsEl.appendChild(dlLink);
     }
-    const okBtn = document.createElement('button');
-    okBtn.type = 'button';
-    okBtn.className = 'btn';
-    okBtn.textContent = 'Close';
-    okBtn.onclick = () => {
-      closeMsgModal();
-      document.getElementById('msg-modal-body').innerHTML = '';
-    };
-    actionsEl.appendChild(okBtn);
     document.getElementById('msg-modal').classList.remove('hidden');
+
+    // Automatically close dialog once the calendar invite has been downloaded
+    setTimeout(finishAndClosePrivacy, 800);
   }
 
   /* PM PORTAL & DEDICATED FINAL ROSTER PAGE */
@@ -2724,9 +2722,11 @@
           </td>
           <td data-label="Action" class="nowrap">
             <div class="mobile-btn-row">
-              ${iv.outcome === 'Not Selected'
-                ? `<button type="button" class="btn btn-danger btn-sm" onclick="downloadNotSelectedRecord('${iv.id}')">Not Selected</button>`
-                : `<button type="button" class="btn btn-primary btn-sm" onclick="promoteCandidate('${iv.id}')">Approve & Download Jotform CSV</button>`}
+              ${iv.outcome === 'Passed'
+                ? `<button type="button" class="btn btn-primary btn-sm" onclick="promoteCandidate('${iv.id}')">Approve & Download Jotform CSV</button>`
+                : iv.outcome === 'Not Selected'
+                  ? `<button type="button" class="btn btn-danger btn-sm" onclick="downloadNotSelectedRecord('${iv.id}')">Not Selected</button>`
+                  : `<button type="button" class="btn btn-primary btn-sm" onclick="openGoogleCalendarForInterview('${iv.id}')">Add to Google Calendar</button>`}
             </div>
           </td>
         </tr>
@@ -2751,6 +2751,39 @@
       saveAppState();
       syncHrGoogleCalendar(false);
     }
+  }
+
+  function buildGoogleCalendarUrlForInterview(iv) {
+    const slotMatch = String(iv.slot || '').match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})/);
+    if (!slotMatch) return '';
+    const [, datePart, startHm, endHm] = slotMatch;
+    const gStart = `${datePart.replace(/-/g, '')}T${startHm.replace(':', '')}00`;
+    const gEnd = `${datePart.replace(/-/g, '')}T${endHm.replace(':', '')}00`;
+    const titleEnc = encodeURIComponent(`ExProJob 15-Min Interview — ${iv.name}`);
+    const detailsEnc = encodeURIComponent(`Applicant: ${iv.name} (${iv.email || ''}) | Slot: ${iv.slot} | Host: ${HR_CALENDAR_EMAIL}`);
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${titleEnc}&dates=${gStart}/${gEnd}&ctz=Asia/Hong_Kong&details=${detailsEnc}&add=${encodeURIComponent(HR_CALENDAR_EMAIL)}`;
+  }
+
+  function openGoogleCalendarForInterview(id) {
+    const iv = interviews.find(x => x.id === id);
+    if (!iv) return;
+    const url = buildGoogleCalendarUrlForInterview(iv);
+    if (url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      showNotice('Slot Format', 'Unable to parse interview slot date/time.');
+    }
+  }
+
+  function clearInterviewFormPrivacy() {
+    ['iv-eng', 'iv-sur', 'iv-giv', 'iv-wa', 'iv-email'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    const ccEl = document.getElementById('iv-cc');
+    if (ccEl) ccEl.value = '852';
+    const slotEl = document.getElementById('iv-slot');
+    if (slotEl) slotEl.selectedIndex = 0;
   }
 
   function downloadNotSelectedRecord(id) {
