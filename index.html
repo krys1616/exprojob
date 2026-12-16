@@ -1562,6 +1562,27 @@
       showNotice('No Slot Selected', 'Please select an available 15-minute HR interview slot.');
       return;
     }
+    const applicantName = formatStandardName(document.getElementById('iv-eng').value, document.getElementById('iv-sur').value, document.getElementById('iv-giv').value);
+    const applicantCc = cleanPhone(document.getElementById('iv-cc').value);
+    const applicantWa = cleanPhone(document.getElementById('iv-wa').value);
+    const applicantEmailNorm = String(email || '').trim().toLowerCase();
+
+    const duplicateApplicant = interviews.find(iv => {
+      if (iv.outcome === 'Not Selected' || iv.outcome === 'Passed') return false;
+      const sameWa = applicantWa && cleanPhone(iv.wa) === applicantWa && cleanPhone(iv.cc) === applicantCc;
+      const sameEmail = applicantEmailNorm && String(iv.email || '').trim().toLowerCase() === applicantEmailNorm;
+      const sameName = applicantName && String(iv.name || '').trim().toLowerCase() === applicantName.toLowerCase();
+      return sameWa || sameEmail || sameName;
+    });
+
+    if (duplicateApplicant) {
+      showNotice(
+        'Duplicate Interview Scheduling',
+        `${applicantName} already has an active interview scheduled (${duplicateApplicant.slot} · ${duplicateApplicant.outcome}). Please avoid duplicate scheduling for the same applicant.`
+      );
+      return;
+    }
+
     // Re-check HR Google Calendar availability before confirming
     if (getBookedInterviewSlots().has(slot)) {
       showNotice('Slot Just Taken', 'That slot was just booked on the HR Google Calendar. Please choose another open slot.');
@@ -1570,15 +1591,14 @@
     }
     interviews.unshift({
       id: 'IV-' + Date.now(),
-      name: formatStandardName(document.getElementById('iv-eng').value, document.getElementById('iv-sur').value, document.getElementById('iv-giv').value),
+      name: applicantName,
       cc: document.getElementById('iv-cc').value,
-      wa: cleanPhone(document.getElementById('iv-wa').value),
+      wa: applicantWa,
       email,
       slot,
       format: 'Phone',
       outcome: 'Scheduled'
     });
-    const applicantName = formatStandardName(document.getElementById('iv-eng').value, document.getElementById('iv-sur').value, document.getElementById('iv-giv').value);
     saveAppState();
     document.getElementById('interview-modal').classList.add('hidden');
     document.getElementById('iv-email').value = '';
@@ -2737,17 +2757,44 @@
   function ivEmail(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.email = val.trim(); }
   function ivSlot(id, val) {
     const iv = interviews.find(x => x.id === id);
-    if (iv) {
-      iv.slot = val;
-      saveAppState();
-      syncHrGoogleCalendar(false);
+    if (!iv) return;
+    const sameApplicantOtherActive = interviews.find(other =>
+      other.id !== id &&
+      other.outcome !== 'Not Selected' &&
+      other.outcome !== 'Passed' &&
+      (
+        (iv.wa && cleanPhone(other.wa) === cleanPhone(iv.wa) && cleanPhone(other.cc) === cleanPhone(iv.cc)) ||
+        (iv.email && String(other.email || '').trim().toLowerCase() === String(iv.email || '').trim().toLowerCase())
+      )
+    );
+    if (sameApplicantOtherActive) {
+      showNotice(
+        'Duplicate Interview Scheduling',
+        `${iv.name} already has another active interview record (${sameApplicantOtherActive.slot} · ${sameApplicantOtherActive.outcome}). Please avoid duplicate scheduling for the same applicant.`
+      );
+      renderInterviews();
+      return;
     }
+    iv.slot = val;
+    saveAppState();
+    syncHrGoogleCalendar(false);
   }
   function ivFormat(id, val) { const iv = interviews.find(x => x.id === id); if (iv) iv.format = val; }
   function ivOutcome(id, val) {
     const iv = interviews.find(x => x.id === id);
     if (iv) {
+      const todayHk = getHkTodayDateStr();
       iv.outcome = val;
+      if (val === 'Passed') {
+        if (!iv.approvalDate) iv.approvalDate = todayHk;
+        iv.refusalDate = '';
+      } else if (val === 'Not Selected') {
+        if (!iv.refusalDate) iv.refusalDate = todayHk;
+        iv.approvalDate = '';
+      } else {
+        iv.approvalDate = '';
+        iv.refusalDate = '';
+      }
       saveAppState();
       syncHrGoogleCalendar(false);
     }
@@ -2789,10 +2836,16 @@
   function downloadNotSelectedRecord(id) {
     const iv = interviews.find(x => x.id === id);
     if (!iv) return;
+    const todayHk = getHkTodayDateStr();
+    if (!iv.refusalDate) iv.refusalDate = todayHk;
     const allNotSelected = interviews.filter(x => x.outcome === 'Not Selected' || x.id === id);
+    allNotSelected.forEach(item => {
+      if (!item.refusalDate) item.refusalDate = todayHk;
+    });
+    saveAppState();
     const escCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
     const lines = [
-      ['Applicant_Name', 'WhatsApp', 'Email', 'Slot_UTC8', 'Format', 'Outcome', 'Recorded_At'].map(escCsv).join(',')
+      ['Applicant_Name', 'WhatsApp', 'Email', 'Slot_UTC8', 'Format', 'Outcome', 'Refusal_Date', 'Recorded_At'].map(escCsv).join(',')
     ];
     allNotSelected.forEach(item => {
       lines.push([
@@ -2802,6 +2855,7 @@
         item.slot || '',
         item.format || '',
         'Not Selected',
+        item.refusalDate || todayHk,
         new Date().toISOString()
       ].map(escCsv).join(','));
     });
@@ -2823,13 +2877,17 @@
       staffId: newId, name: iv.name, cc: iv.cc, wa: iv.wa, email: iv.email || '', status: 'Active', rating: 0, rate: 85
     });
     saveAppState();
+    const todayHk = getHkTodayDateStr();
     iv.outcome = 'Passed';
+    if (!iv.approvalDate) iv.approvalDate = todayHk;
+    iv.refusalDate = '';
+    saveAppState();
     renderInterviews();
     updateJotformSyncStatus(`Added ${newId} (${iv.name}) & exported CSV for Jotform`);
 
     const csv = [
-      'StaffID,Standardized_Name,Country_Code,WhatsApp_No,Status,Reliability_Rating,Completed_Shifts,Default_Pay_Rate',
-      `${newId},"${iv.name.replace(/"/g, '""')}",${iv.cc},${iv.wa},Active,0,0,85`
+      'StaffID,Standardized_Name,Country_Code,WhatsApp_No,Status,Reliability_Rating,Completed_Shifts,Default_Pay_Rate,Approval_Date',
+      `${newId},"${iv.name.replace(/"/g, '""')}",${iv.cc},${iv.wa},Active,0,0,85,${iv.approvalDate}`
     ].join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
